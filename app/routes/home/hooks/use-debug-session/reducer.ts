@@ -50,6 +50,7 @@ function reducer(state: SessionState, action: Action): SessionState {
         execution: "exited",
         line: null,
         fn: null,
+        memory: action.payload.memory ?? state.memory,
         console: append(state, { kind: "info", text }),
       };
     }

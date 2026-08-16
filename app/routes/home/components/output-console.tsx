@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Terminal } from "lucide-react";
 import type { ConsoleEntry } from "~/routes/home/hooks/use-debug-session/types";
 
 const colors: Record<ConsoleEntry["kind"], string> = {
@@ -17,18 +18,28 @@ export function OutputConsole({ entries }: { entries: ConsoleEntry[] }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="border-b px-3 py-2 text-xs tracking-widest text-primary">
-        OUTPUT
+      <div className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
+        <Terminal className="size-3.5 text-muted-foreground" />
+        <span className="text-xs font-medium">Saída</span>
+        {entries.length > 0 && (
+          <span className="ml-auto text-[11px] text-muted-foreground">
+            {entries.length} linhas
+          </span>
+        )}
       </div>
       <div
         ref={ref}
-        className="min-h-0 flex-1 overflow-y-auto px-3 py-2 text-xs"
+        className="min-h-0 flex-1 overflow-y-auto px-3 py-2 font-mono text-xs"
       >
-        {entries.map((e, i) => (
-          <pre key={i} className={`whitespace-pre-wrap ${colors[e.kind]}`}>
-            {e.text}
-          </pre>
-        ))}
+        {entries.length === 0 ? (
+          <p className="text-muted-foreground/70">sem saída</p>
+        ) : (
+          entries.map((e, i) => (
+            <pre key={i} className={`whitespace-pre-wrap ${colors[e.kind]}`}>
+              {e.text}
+            </pre>
+          ))
+        )}
       </div>
     </div>
   );

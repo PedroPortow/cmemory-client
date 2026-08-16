@@ -8,6 +8,27 @@ export interface Variable {
 export interface HeapBlock {
   address: string;
   size: number;
+  status: "allocated" | "freed";
+}
+
+export interface PointerReference {
+  source: string;
+  sourceAddress: string;
+  targetAddress: string;
+  targetKind:
+    | "stack"
+    | "heap"
+    | "global"
+    | "null"
+    | "dangling"
+    | "unknown";
+  targetLabel?: string;
+}
+
+export interface MemoryIssue {
+  kind: "leak" | "dangling_pointer" | "double_free" | "invalid_free";
+  address: string;
+  message: string;
 }
 
 export interface Frame {
@@ -25,7 +46,9 @@ export interface MemorySnapshot {
   frames: Frame[] | null;
   globals: Variable[] | null;
   heap: HeapBlock[] | null;
-  createdAt: string;
+  pointers: PointerReference[];
+  issues: MemoryIssue[];
+  createdAt: number;
 }
 
 export type ClientMessage =
@@ -63,6 +86,9 @@ export type ServerMessage =
         memory?: MemorySnapshot;
       };
     }
-  | { type: "debug_exited"; payload: { reason?: string; exitCode?: string } }
+  | {
+      type: "debug_exited";
+      payload: { reason?: string; exitCode?: string; memory?: MemorySnapshot };
+    }
   | { type: "debug_output"; payload: { output: string } }
   | { type: "error"; payload: { code: string; message: string } };

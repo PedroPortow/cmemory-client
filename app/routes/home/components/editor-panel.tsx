@@ -7,83 +7,85 @@ import {
   StateEffect,
   StateField,
 } from "@codemirror/state";
-import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
-import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import {
+  Decoration,
+  EditorView,
+  keymap,
+  type DecorationSet,
+} from "@codemirror/view";
+import { indentWithTab } from "@codemirror/commands";
+import {
+  HighlightStyle,
+  indentUnit,
+  syntaxHighlighting,
+} from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
+import { Panel } from "~/components/ui/panel";
 
 const SAMPLE = `#include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
-#define CAP 4
+struct Aluno {
+    char nome[50];
+    int *notas;
+    int quantidade;
+};
 
-typedef struct Node {
-    int val;
-    struct Node *next;
-} Node;
+struct Aluno *criar_aluno(const char *nome, int quantidade) {
+    if (quantidade <= 0) return NULL;
 
-typedef struct {
-    char  *label;
-    int    len;
-    Node  *head;
-} List;
+    struct Aluno *aluno = malloc(sizeof *aluno);
+    if (aluno == NULL) return NULL;
 
-int total = 0;
+    aluno->notas = calloc(quantidade, sizeof *aluno->notas);
+    if (aluno->notas == NULL) {
+        free(aluno);
+        return NULL;
+    }
 
-Node *push(Node *head, int v) {
-    Node *n = malloc(sizeof(Node));
-    n->val  = v;
-    n->next = head;
-    total  += v;
-    return n;
+    snprintf(aluno->nome, sizeof aluno->nome, "%s", nome);
+    aluno->quantidade = quantidade;
+    return aluno;
 }
 
-int sum_rec(Node *n) {
-    if (n == NULL) return 0;
-    return n->val + sum_rec(n->next);
+double calcular_media(const struct Aluno *aluno) {
+    int soma = 0;
+    for (int i = 0; i < aluno->quantidade; i++) {
+        soma += aluno->notas[i];
+    }
+    return (double)soma / aluno->quantidade;
 }
 
-void fill(int *arr, int len) {
-    for (int i = 0; i < len; i++)
-        arr[i] = (i + 1) * (i + 1);
+void imprimir_aluno(const struct Aluno *aluno) {
+    printf("Nome: %s\\nNotas: ", aluno->nome);
+    for (int i = 0; i < aluno->quantidade; i++) {
+        printf("%d ", aluno->notas[i]);
+    }
+    double media = calcular_media(aluno);
+    printf("\\nMedia: %.2f\\n", media);
+}
+
+void liberar_aluno(struct Aluno *aluno) {
+    if (aluno == NULL) return;
+    free(aluno->notas);
+    free(aluno);
 }
 
 int main(void) {
-    int stack_arr[CAP];
-    fill(stack_arr, CAP);
-
-    int  x   = 42;
-    int *ptr = &x;
-    int **pp = &ptr;
-    *ptr = **pp + 1;
-
-    List list;
-    list.label = malloc(16);
-    strcpy(list.label, "minha lista");
-    list.head = NULL;
-    list.len  = 0;
-
-    for (int i = 0; i < CAP; i++) {
-        list.head = push(list.head, stack_arr[i]);
-        list.len++;
+    struct Aluno *aluno = criar_aluno("Carlos", 3);
+    if (aluno == NULL) {
+        printf("Nao foi possivel criar o aluno.\\n");
+        return EXIT_FAILURE;
     }
 
-    int *heap_arr = malloc(CAP * sizeof(int));
-    for (int i = 0; i < CAP; i++)
-        heap_arr[i] = stack_arr[i] * 2;
+    aluno->notas[0] = 8;
+    aluno->notas[1] = 7;
+    aluno->notas[2] = 9;
+    imprimir_aluno(aluno);
 
-    printf("%s: %d itens\\n", list.label, list.len);
-    printf("soma=%d total=%d x=%d\\n", sum_rec(list.head), total, x);
-
-    Node *cur = list.head;
-    while (cur != NULL) {
-        Node *next = cur->next;
-        free(cur);
-        cur = next;
-    }
-    free(heap_arr);
-    free(list.label);
-    return 0;
+    liberar_aluno(aluno);
+    aluno = NULL;
+    return EXIT_SUCCESS;
 }
 `;
 
@@ -93,6 +95,7 @@ const execLineField = StateField.define<DecorationSet>({
   create: () => Decoration.none,
   update(deco, tr) {
     deco = deco.map(tr.changes);
+
     for (const e of tr.effects) {
       if (e.is(setExecLine)) {
         if (e.value === null || e.value < 1 || e.value > tr.state.doc.lines) {
@@ -110,7 +113,6 @@ const execLineField = StateField.define<DecorationSet>({
   provide: (f) => EditorView.decorations.from(f),
 });
 
-// defaultHighlightStyle do basicSetup e feito pra fundo claro; ilegivel na Ardosia
 const highlight = HighlightStyle.define([
   { tag: [t.comment], color: "#5c6675", fontStyle: "italic" },
   { tag: [t.keyword, t.controlKeyword, t.modifier], color: "#c792ea" },
@@ -161,14 +163,18 @@ export interface EditorHandle {
 interface Props {
   line: number | null;
   readOnly: boolean;
+  onChange: () => void;
 }
 
 export const EditorPanel = forwardRef<EditorHandle, Props>(function EditorPanel(
-  { line, readOnly },
+  { line, readOnly, onChange },
   ref,
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
+  const onChangeRef = useRef(onChange);
+
+  useEffect(() => { onChangeRef.current = onChange; }, [onChange]);
 
   useImperativeHandle(ref, () => ({
     getSource: () => viewRef.current?.state.doc.toString() ?? "",
@@ -183,8 +189,13 @@ export const EditorPanel = forwardRef<EditorHandle, Props>(function EditorPanel(
           syntaxHighlighting(highlight),
           basicSetup,
           cpp(),
+          indentUnit.of("    "),
+          keymap.of([indentWithTab]),
           theme,
           execLineField,
+          EditorView.updateListener.of((update) => {
+            if (update.docChanged) onChangeRef.current();
+          }),
           readOnlyCompartment.of(EditorState.readOnly.of(false)),
         ],
       }),
@@ -196,7 +207,20 @@ export const EditorPanel = forwardRef<EditorHandle, Props>(function EditorPanel(
   }, []);
 
   useEffect(() => {
-    viewRef.current?.dispatch({ effects: setExecLine.of(line) });
+    const view = viewRef.current;
+    if (!view) return;
+
+    const effects: StateEffect<unknown>[] = [setExecLine.of(line)];
+
+    if (line !== null && line >= 1 && line <= view.state.doc.lines) {
+      effects.push(
+        EditorView.scrollIntoView(view.state.doc.line(line).from, {
+          y: "center",
+        }),
+      );
+    }
+
+    view.dispatch({ effects });
   }, [line]);
 
   useEffect(() => {
@@ -207,5 +231,9 @@ export const EditorPanel = forwardRef<EditorHandle, Props>(function EditorPanel(
     });
   }, [readOnly]);
 
-  return <div ref={containerRef} className="h-full overflow-auto" />;
+  return (
+    <Panel className="h-full">
+      <div ref={containerRef} className="h-full overflow-auto" />
+    </Panel>
+  );
 });

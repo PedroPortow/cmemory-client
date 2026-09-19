@@ -1,15 +1,4 @@
-import type { MemorySnapshot, ServerMessage } from "~/lib/protocol";
-
-export type ConnectionStatus = "connecting" | "open" | "disconnected";
-
-export type ExecutionStatus =
-  | "idle" // connected, nothing running
-  | "compiling" // start sent, awaiting compiled/compile_error
-  | "compiled" // binary ready — hook effect fires start_debug
-  | "starting" // start_debug sent, debugger launching
-  | "running"
-  | "paused"
-  | "exited";
+import type { ExecutionTrace } from "~/lib/protocol";
 
 export interface ConsoleEntry {
   kind: "stdout" | "info" | "error";
@@ -17,19 +6,26 @@ export interface ConsoleEntry {
 }
 
 export interface SessionState {
-  execution: ExecutionStatus;
-  line: number | null;
-  fn: string | null;
-  memory: MemorySnapshot | null;
-  console: ConsoleEntry[];
+  loading: boolean;
+  trace: ExecutionTrace | null;
+  index: number;
+  error: string | null;
 }
 
-export type Action = ServerMessage | { type: "compile_start" };
+export type StepKind = "into" | "over" | "out";
+
+export type Action =
+  | { type: "start" }
+  | { type: "loaded"; trace: ExecutionTrace }
+  | { type: "failed"; message: string }
+  | { type: "step"; kind: StepKind }
+  | { type: "back" }
+  | { type: "restart" }
+  | { type: "clear" };
 
 export const initialState: SessionState = {
-  execution: "idle",
-  line: null,
-  fn: null,
-  memory: null,
-  console: [],
+  loading: false,
+  trace: null,
+  index: 0,
+  error: null,
 };

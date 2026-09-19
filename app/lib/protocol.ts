@@ -1,35 +1,24 @@
+export type VariableKind = "struct" | "array" | "pointer" | "scalar" | "other";
+
 export interface Variable {
   name: string;
   type: string;
+  kind: VariableKind;
   value: string;
   address: string;
+  fields?: Variable[];
 }
 
 export interface HeapBlock {
+  id: string;
   address: string;
   size: number;
   status: "allocated" | "freed";
+  origin?: HeapOrigin;
+  content?: Variable;
 }
 
-export interface PointerReference {
-  source: string;
-  sourceAddress: string;
-  targetAddress: string;
-  targetKind:
-    | "stack"
-    | "heap"
-    | "global"
-    | "null"
-    | "dangling"
-    | "unknown";
-  targetLabel?: string;
-}
-
-export interface MemoryIssue {
-  kind: "leak" | "dangling_pointer" | "double_free" | "invalid_free";
-  address: string;
-  message: string;
-}
+export type HeapOrigin = "malloc" | "calloc";
 
 export interface Frame {
   function: string;
@@ -41,54 +30,22 @@ export interface Frame {
 
 export interface MemorySnapshot {
   id: string;
-  // Go nil slices serialize as null
-  // index 0 = innermost/active frame
+  // index 0 === active frame
   frames: Frame[] | null;
   globals: Variable[] | null;
   heap: HeapBlock[] | null;
-  pointers: PointerReference[];
-  issues: MemoryIssue[];
   createdAt: number;
 }
 
-export type ClientMessage =
-  | { type: "start"; payload: { source: string } }
-  | { type: "start_debug" }
-  | { type: "debug_next" }
-  | { type: "debug_step_into" }
-  | { type: "debug_step_out" }
-  | { type: "debug_continue" }
-  | { type: "debug_input"; payload: { text: string } }
-  | { type: "stop_debug" }
-  | { type: "stop" };
+export interface TraceStep {
+  memory: MemorySnapshot | null;
+  output: string;
+  terminal: boolean;
+}
 
-export type ServerMessage =
-  | { type: "ready"; payload: { sessionId: string } }
-  | {
-      type: "compiled";
-      payload: {
-        sourcePath: string;
-        binaryPath: string;
-        stdout: string;
-        stderr: string;
-      };
-    }
-  | { type: "compile_error"; payload: { stderr: string } }
-  | { type: "debug_started"; payload?: null }
-  | { type: "debug_running"; payload?: null }
-  | {
-      type: "debug_paused";
-      payload: {
-        reason?: string;
-        file?: string;
-        line?: number;
-        function?: string;
-        memory?: MemorySnapshot;
-      };
-    }
-  | {
-      type: "debug_exited";
-      payload: { reason?: string; exitCode?: string; memory?: MemorySnapshot };
-    }
-  | { type: "debug_output"; payload: { output: string } }
-  | { type: "error"; payload: { code: string; message: string } };
+export interface ExecutionTrace {
+  status: "finished" | "compile_error" | "runtime_error" | "limit";
+  diagnostics: string;
+  steps: TraceStep[];
+  exitCode?: number;
+}

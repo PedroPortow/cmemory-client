@@ -1,60 +1,100 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   applyNodeChanges,
   Background,
   BackgroundVariant,
   Controls,
+  Panel as FlowPanel,
   ReactFlow,
   type Edge,
   type NodeChange,
   type ReactFlowInstance,
-} from "@xyflow/react";
-import "@xyflow/react/dist/style.css";
-import { Panel } from "~/components/ui/panel";
-import type { MemorySnapshot } from "~/lib/protocol";
-import { GlobalsCard } from "./globals-card";
-import { HeapBlockCard } from "./heap-block-card";
-import { LaneLabel } from "./lane-label";
-import { buildNodes, stackColumns, type MemoryNode } from "./layout";
-import { FrameCard } from "./components";
+} from "@xyflow/react"
+import "@xyflow/react/dist/style.css"
+import { Maximize } from "lucide-react"
+import { Button } from "~/components/ui/button"
+import { Panel } from "~/components/ui/panel"
+import type { MemorySnapshot } from "~/lib/protocol"
+import { HeapBlockCard } from "./components/heap-block-card"
+import { LaneLabel } from "./components/lane-label"
+import { buildEdges, buildNodes, stackColumns, type MemoryNode } from "./graph"
+import { FrameCard } from "./components/frame-card"
+import { BowEdge } from "./components/bow-edge"
 
-const nodeTypes = {
+const EDGE_TYPES = { bow: BowEdge }
+
+const NODE_TYPES = {
   frame: FrameCard,
   heap: HeapBlockCard,
-  globals: GlobalsCard,
   lane: LaneLabel,
-};
+}
 
-const NO_EDGES: Edge[] = [];
+function MemoryCanvas({ memory }: { memory: MemorySnapshot | null }) {
+  const flow = useRef<ReactFlowInstance<MemoryNode, Edge> | null>(null)
+  const initialViewportFitDone = useRef(false)
 
-export function MemoryCanvas({ memory }: { memory: MemorySnapshot | null }) {
-  const flow = useRef<ReactFlowInstance<MemoryNode, Edge> | null>(null);
+  const baseNodes = useMemo(() => buildNodes(memory), [memory])
+  const edges = useMemo(() => buildEdges(memory), [memory])
 
-  const built = useMemo(() => buildNodes(memory), [memory]);
-  const [nodes, setNodes] = useState<MemoryNode[]>(built);
-
-  useEffect(() => setNodes(built), [built]);
-
-  const onNodesChange = useCallback(
-    (changes: NodeChange<MemoryNode>[]) =>
-      setNodes((current) => stackColumns(applyNodeChanges(changes, current))),
-    [],
-  );
+  const [renderedNodes, setRenderedNodes] = useState<MemoryNode[]>(baseNodes)
 
   useEffect(() => {
-    // reenquadra a cada snapshot
-    const frame = requestAnimationFrame(() =>
-      flow.current?.fitView({ padding: 0.2, duration: 250, maxZoom: 1 }),
-    );
-    return () => cancelAnimationFrame(frame);
-  }, [memory?.id]);
+    if (!memory) {
+      initialViewportFitDone.current = false
+    }
+
+    setRenderedNodes((current) => {
+      const previous = new Map(current.map((node) => [node.id, node]))
+
+      return stackColumns(
+        baseNodes.map((node) => {
+          const existing = previous.get(node.id)
+
+          return { ...node, measured: existing?.measured }
+        }),
+      )
+    })
+  }, [baseNodes, memory])
+
+  const onNodesChange = useCallback((changes: NodeChange<MemoryNode>[]) => {
+    const nonPositionChanges = changes.filter((change) => change.type !== "position")
+
+    if (!nonPositionChanges.length) return
+
+    setRenderedNodes((current) => stackColumns(applyNodeChanges(nonPositionChanges, current)))
+  }, [])
+
+  const centerView = useCallback(() => {
+    flow.current?.fitView({ padding: 0.18, duration: 250, maxZoom: 1 })
+  }, [])
+
+  useEffect(() => {
+    if (!memory || initialViewportFitDone.current) return
+
+    const isLayoutReady =
+      renderedNodes.length === baseNodes.length &&
+      renderedNodes.every(
+        (node, index) => node.data === baseNodes[index].data && node.measured?.height,
+      )
+
+    // esperar react flow calular todos os nos... isso evita um bug que nem todos nos ficam posicionados corretamente
+    if (!isLayoutReady) return
+
+    const frame = requestAnimationFrame(() => {
+      centerView()
+      initialViewportFitDone.current = true
+    })
+
+    return () => cancelAnimationFrame(frame)
+  }, [memory, renderedNodes, baseNodes, centerView])
 
   return (
     <Panel className="relative h-full min-h-0 bg-canvas">
       <ReactFlow<MemoryNode, Edge>
-        nodes={nodes}
-        edges={NO_EDGES}
-        nodeTypes={nodeTypes}
+        nodes={renderedNodes}
+        edges={edges}
+        nodeTypes={NODE_TYPES}
+        edgeTypes={EDGE_TYPES}
         onNodesChange={onNodesChange}
         onInit={(instance) => (flow.current = instance)}
         fitView
@@ -64,14 +104,16 @@ export function MemoryCanvas({ memory }: { memory: MemorySnapshot | null }) {
         nodesDraggable={false}
         nodesConnectable={false}
       >
-        <Background
-          variant={BackgroundVariant.Dots}
-          gap={18}
-          size={1}
-          color="var(--canvas-dot)"
-        />
-        {/*<Controls showInteractive={false} />*/}
+        <Background variant={BackgroundVariant.Dots} gap={18} size={1} color="var(--canvas-dot)" />
+        <FlowPanel position="top-right">
+          <Button variant="outline" size="sm" onClick={centerView}>
+            <Maximize aria-hidden="true" />
+          </Button>
+        </FlowPanel>
+        <Controls position="bottom-right" showInteractive={false} showFitView={false} />
       </ReactFlow>
     </Panel>
-  );
+  )
 }
+
+export { MemoryCanvas }

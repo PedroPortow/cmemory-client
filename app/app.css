@@ -86,4 +86,8 @@
   .react-flow__attribution {
     @apply bg-transparent text-muted-foreground/50;
   }
+
+  .react-flow__edges {
+    z-index: 1;
+  }
 }

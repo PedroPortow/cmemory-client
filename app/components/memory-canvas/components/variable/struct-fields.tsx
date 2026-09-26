@@ -1,5 +1,5 @@
-import type { Variable as Var } from "~/lib/protocol";
-import Variable from "./variable";
+import type { Variable as Var } from "~/lib/protocol"
+import Variable from "./variable"
 
 export default function StructFields({ fields }: { fields: Var[] }) {
   return (
@@ -8,5 +8,5 @@ export default function StructFields({ fields }: { fields: Var[] }) {
         <Variable key={field.name} variable={field} />
       ))}
     </div>
-  );
+  )
 }

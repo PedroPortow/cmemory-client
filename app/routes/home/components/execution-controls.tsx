@@ -5,20 +5,17 @@ import {
   History,
   Play,
   RotateCcw,
-} from "lucide-react";
-import { Button } from "~/components/ui/button";
-import type { DebugSession } from "~/routes/home/hooks/use-debug-session";
+} from "lucide-react"
+import { Button } from "~/components/ui/button"
+import type { DebugSession } from "~/routes/home/hooks/use-debug-session"
 
 interface ExecutionControlsProps {
-  session: DebugSession;
-  onExecute: () => void;
+  session: DebugSession
+  onExecute: () => void
 }
 
-export function ExecutionControls({
-  session,
-  onExecute,
-}: ExecutionControlsProps) {
-  const { canExecute, canStep, canGoBack, state, commands } = session;
+export function ExecutionControls({ session, onExecute }: ExecutionControlsProps) {
+  const { canExecute, canStep, canGoBack, state, commands } = session
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -34,48 +31,23 @@ export function ExecutionControls({
 
       <span className="mx-1 h-5 w-px bg-border" />
 
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={!canStep}
-        onClick={commands.next}
-      >
+      <Button size="sm" variant="outline" disabled={!canStep} onClick={commands.next}>
         <ChevronsRight />
         Próximo
       </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={!canStep}
-        onClick={commands.stepInto}
-      >
+      <Button size="sm" variant="outline" disabled={!canStep} onClick={commands.stepInto}>
         <ArrowDownToLine />
         Entrar
       </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={!canStep}
-        onClick={commands.stepOut}
-      >
+      <Button size="sm" variant="outline" disabled={!canStep} onClick={commands.stepOut}>
         <ArrowUpFromLine />
         Sair
       </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={!canGoBack}
-        onClick={commands.back}
-      >
+      <Button size="sm" variant="outline" disabled={!canGoBack} onClick={commands.back}>
         <History />
         Retroceder
       </Button>
-      <Button
-        size="sm"
-        variant="ghost"
-        disabled={!canGoBack}
-        onClick={commands.restart}
-      >
+      <Button size="sm" variant="ghost" disabled={!canGoBack} onClick={commands.restart}>
         <RotateCcw />
         Reiniciar
       </Button>
@@ -88,5 +60,5 @@ export function ExecutionControls({
         )}
       </div>
     </div>
-  );
+  )
 }

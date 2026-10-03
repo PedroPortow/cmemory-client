@@ -1,30 +1,30 @@
-import { type ReactNode, useState } from "react";
-import { Group, Panel, Separator, usePanelRef } from "react-resizable-panels";
-import type { ConsoleEntry } from "~/routes/home/hooks/use-debug-session";
-import { OutputConsole } from "./output-console";
+import { type ReactNode, useState } from "react"
+import { Group, Panel, Separator, usePanelRef } from "react-resizable-panels"
+import type { ConsoleEntry } from "~/routes/home/hooks/use-debug-session"
+import { OutputConsole } from "./output-console"
 
-const COLLAPSED_HEIGHT = 38;
+const COLLAPSED_HEIGHT = 38
 
 export function ConsoleWorkspace({
   children,
   entries,
   input,
 }: {
-  children: ReactNode;
-  entries: ConsoleEntry[];
-  input?: ReactNode;
+  children: ReactNode
+  entries: ConsoleEntry[]
+  input?: ReactNode
 }) {
-  const consolePanel = usePanelRef();
-  const [open, setOpen] = useState(false);
+  const consolePanel = usePanelRef()
+  const [open, setOpen] = useState(false)
 
   function toggleConsole() {
-    const panel = consolePanel.current;
-    if (!panel) return;
+    const panel = consolePanel.current
+    if (!panel) return
 
     if (panel.isCollapsed()) {
-      panel.expand();
+      panel.expand()
     } else {
-      panel.collapse();
+      panel.collapse()
     }
   }
 
@@ -54,13 +54,8 @@ export function ConsoleWorkspace({
         onResize={({ inPixels }) => setOpen(inPixels > COLLAPSED_HEIGHT + 0.5)}
         className="min-h-0"
       >
-        <OutputConsole
-          entries={entries}
-          input={input}
-          open={open}
-          onToggle={toggleConsole}
-        />
+        <OutputConsole entries={entries} input={input} open={open} onToggle={toggleConsole} />
       </Panel>
     </Group>
-  );
+  )
 }

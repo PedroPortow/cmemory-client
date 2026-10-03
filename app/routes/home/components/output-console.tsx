@@ -1,14 +1,14 @@
-import { useId, type ReactNode } from "react";
-import { ChevronRight, Terminal } from "lucide-react";
-import { Panel } from "~/components/ui/panel";
-import { cn } from "~/lib/utils";
-import type { ConsoleEntry } from "~/routes/home/hooks/use-debug-session";
+import { useId, type ReactNode } from "react"
+import { ChevronRight, Terminal } from "lucide-react"
+import { Panel } from "~/components/ui/panel"
+import { cn } from "~/lib/utils"
+import type { ConsoleEntry } from "~/routes/home/hooks/use-debug-session"
 
 const colors: Record<ConsoleEntry["kind"], string> = {
   stdout: "text-foreground",
   info: "text-muted-foreground",
   error: "text-destructive",
-};
+}
 
 export function OutputConsole({
   entries,
@@ -16,12 +16,12 @@ export function OutputConsole({
   open,
   onToggle,
 }: {
-  entries: ConsoleEntry[];
-  input: ReactNode;
-  open: boolean;
-  onToggle: () => void;
+  entries: ConsoleEntry[]
+  input: ReactNode
+  open: boolean
+  onToggle: () => void
 }) {
-  const contentId = useId();
+  const contentId = useId()
 
   return (
     <Panel className="flex h-full min-h-0 flex-col">
@@ -33,12 +33,9 @@ export function OutputConsole({
         title={open ? "Recolher saída" : "Expandir saída"}
         className="flex h-9 w-full shrink-0 items-center gap-2 px-3 text-left outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
       >
-
         <Terminal className="size-3.5 text-muted-foreground" />
         <span className="text-xs font-medium">Terminal</span>
-        <span className="text-[11px] text-muted-foreground">
-          {entries.length}
-        </span>
+        <span className="text-[11px] text-muted-foreground">{entries.length}</span>
       </button>
 
       <div
@@ -60,5 +57,5 @@ export function OutputConsole({
         </div>
       </div>
     </Panel>
-  );
+  )
 }

@@ -1,26 +1,12 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
-import { basicSetup } from "codemirror";
-import { cpp } from "@codemirror/lang-cpp";
-import {
-  Compartment,
-  EditorState,
-  StateEffect,
-  StateField,
-} from "@codemirror/state";
-import {
-  Decoration,
-  EditorView,
-  keymap,
-  type DecorationSet,
-} from "@codemirror/view";
-import { indentWithTab } from "@codemirror/commands";
-import {
-  HighlightStyle,
-  indentUnit,
-  syntaxHighlighting,
-} from "@codemirror/language";
-import { tags as t } from "@lezer/highlight";
-import { Panel } from "~/components/ui/panel";
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react"
+import { basicSetup } from "codemirror"
+import { cpp } from "@codemirror/lang-cpp"
+import { Compartment, EditorState, StateEffect, StateField } from "@codemirror/state"
+import { Decoration, EditorView, keymap, type DecorationSet } from "@codemirror/view"
+import { indentWithTab } from "@codemirror/commands"
+import { HighlightStyle, indentUnit, syntaxHighlighting } from "@codemirror/language"
+import { tags as t } from "@lezer/highlight"
+import { Panel } from "~/components/ui/panel"
 
 const SAMPLE = `#include <stdio.h>
 #include <stdlib.h>
@@ -126,31 +112,29 @@ int main(void) {
     aluno = NULL;
     return EXIT_SUCCESS;
 }
-`;
+`
 
-const setExecLine = StateEffect.define<number | null>();
+const setExecLine = StateEffect.define<number | null>()
 
 const execLineField = StateField.define<DecorationSet>({
   create: () => Decoration.none,
   update(deco, tr) {
-    deco = deco.map(tr.changes);
+    deco = deco.map(tr.changes)
 
     for (const e of tr.effects) {
       if (e.is(setExecLine)) {
         if (e.value === null || e.value < 1 || e.value > tr.state.doc.lines) {
-          deco = Decoration.none;
+          deco = Decoration.none
         } else {
-          const line = tr.state.doc.line(e.value);
-          deco = Decoration.set([
-            Decoration.line({ class: "cm-exec-line" }).range(line.from),
-          ]);
+          const line = tr.state.doc.line(e.value)
+          deco = Decoration.set([Decoration.line({ class: "cm-exec-line" }).range(line.from)])
         }
       }
     }
-    return deco;
+    return deco
   },
   provide: (f) => EditorView.decorations.from(f),
-});
+})
 
 const highlight = HighlightStyle.define([
   { tag: [t.comment], color: "#5c6675", fontStyle: "italic" },
@@ -162,7 +146,7 @@ const highlight = HighlightStyle.define([
   { tag: [t.processingInstruction], color: "#c792ea" },
   { tag: [t.operator, t.punctuation, t.separator], color: "#8b93a3" },
   { tag: [t.propertyName, t.definition(t.variableName)], color: "#e6e9ef" },
-]);
+])
 
 const theme = EditorView.theme(
   {
@@ -191,33 +175,35 @@ const theme = EditorView.theme(
     },
   },
   { dark: true },
-);
+)
 
-const readOnlyCompartment = new Compartment();
+const readOnlyCompartment = new Compartment()
 
 export interface EditorHandle {
-  getSource(): string;
+  getSource(): string
 }
 
 interface Props {
-  line: number | null;
-  readOnly: boolean;
-  onChange: () => void;
+  line: number | null
+  readOnly: boolean
+  onChange: () => void
 }
 
 export const EditorPanel = forwardRef<EditorHandle, Props>(function EditorPanel(
   { line, readOnly, onChange },
   ref,
 ) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const viewRef = useRef<EditorView | null>(null);
-  const onChangeRef = useRef(onChange);
+  const containerRef = useRef<HTMLDivElement>(null)
+  const viewRef = useRef<EditorView | null>(null)
+  const onChangeRef = useRef(onChange)
 
-  useEffect(() => { onChangeRef.current = onChange; }, [onChange]);
+  useEffect(() => {
+    onChangeRef.current = onChange
+  }, [onChange])
 
   useImperativeHandle(ref, () => ({
     getSource: () => viewRef.current?.state.doc.toString() ?? "",
-  }));
+  }))
 
   useEffect(() => {
     const view = new EditorView({
@@ -233,46 +219,44 @@ export const EditorPanel = forwardRef<EditorHandle, Props>(function EditorPanel(
           theme,
           execLineField,
           EditorView.updateListener.of((update) => {
-            if (update.docChanged) onChangeRef.current();
+            if (update.docChanged) onChangeRef.current()
           }),
           readOnlyCompartment.of(EditorState.readOnly.of(false)),
         ],
       }),
-    });
+    })
 
-    viewRef.current = view;
+    viewRef.current = view
 
-    return () => view.destroy();
-  }, []);
+    return () => view.destroy()
+  }, [])
 
   useEffect(() => {
-    const view = viewRef.current;
-    if (!view) return;
+    const view = viewRef.current
+    if (!view) return
 
-    const effects: StateEffect<unknown>[] = [setExecLine.of(line)];
+    const effects: StateEffect<unknown>[] = [setExecLine.of(line)]
 
     if (line !== null && line >= 1 && line <= view.state.doc.lines) {
       effects.push(
         EditorView.scrollIntoView(view.state.doc.line(line).from, {
           y: "center",
         }),
-      );
+      )
     }
 
-    view.dispatch({ effects });
-  }, [line]);
+    view.dispatch({ effects })
+  }, [line])
 
   useEffect(() => {
     viewRef.current?.dispatch({
-      effects: readOnlyCompartment.reconfigure(
-        EditorState.readOnly.of(readOnly),
-      ),
-    });
-  }, [readOnly]);
+      effects: readOnlyCompartment.reconfigure(EditorState.readOnly.of(readOnly)),
+    })
+  }, [readOnly])
 
   return (
     <Panel className="h-full">
       <div ref={containerRef} className="h-full overflow-auto" />
     </Panel>
-  );
-});
+  )
+})

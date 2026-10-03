@@ -1,1 +1,1 @@
-export { MemoryCanvas } from "./memory-canvas";
+export { MemoryCanvas } from "./memory-canvas"

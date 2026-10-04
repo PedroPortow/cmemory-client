@@ -137,41 +137,41 @@ const execLineField = StateField.define<DecorationSet>({
 })
 
 const highlight = HighlightStyle.define([
-  { tag: [t.comment], color: "#5c6675", fontStyle: "italic" },
-  { tag: [t.keyword, t.controlKeyword, t.modifier], color: "#c792ea" },
-  { tag: [t.typeName, t.standard(t.typeName)], color: "#4cc9d9" },
-  { tag: [t.string, t.character], color: "#a3d977" },
-  { tag: [t.number, t.bool, t.null], color: "#f0a53c" },
-  { tag: [t.function(t.variableName), t.macroName], color: "#82aaff" },
-  { tag: [t.processingInstruction], color: "#c792ea" },
-  { tag: [t.operator, t.punctuation, t.separator], color: "#8b93a3" },
-  { tag: [t.propertyName, t.definition(t.variableName)], color: "#e6e9ef" },
+  { tag: [t.comment], color: "var(--syntax-comment)", fontStyle: "italic" },
+  { tag: [t.keyword, t.controlKeyword, t.modifier], color: "var(--syntax-keyword)" },
+  { tag: [t.typeName, t.standard(t.typeName)], color: "var(--syntax-type)" },
+  { tag: [t.string, t.character], color: "var(--syntax-string)" },
+  { tag: [t.number, t.bool, t.null], color: "var(--syntax-number)" },
+  { tag: [t.function(t.variableName), t.macroName], color: "var(--syntax-function)" },
+  { tag: [t.processingInstruction], color: "var(--syntax-keyword)" },
+  { tag: [t.operator, t.punctuation, t.separator], color: "var(--syntax-operator)" },
+  { tag: [t.propertyName, t.definition(t.variableName)], color: "var(--syntax-variable)" },
 ])
 
 const theme = EditorView.theme(
   {
     "&": {
-      backgroundColor: "transparent",
+      backgroundColor: "var(--editor)",
       height: "100%",
       fontSize: "13px",
-      color: "var(--foreground)",
+      color: "var(--editor-foreground)",
     },
     "&.cm-focused": { outline: "none" },
-    ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--foreground)" },
+    ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--editor-foreground)" },
     ".cm-content": { fontFamily: "var(--font-mono)", padding: "8px 0" },
     ".cm-gutters": {
       backgroundColor: "transparent",
       border: "none",
-      color: "var(--muted-foreground)",
+      color: "var(--editor-gutter)",
     },
     ".cm-activeLine": { backgroundColor: "transparent" },
     ".cm-activeLineGutter": {
       backgroundColor: "transparent",
-      color: "var(--foreground)",
+      color: "var(--editor-foreground)",
     },
     ".cm-exec-line": {
-      backgroundColor: "color-mix(in oklch, var(--primary) 14%, transparent)",
-      boxShadow: "inset 2px 0 0 var(--primary)",
+      backgroundColor: "color-mix(in oklch, var(--editor-exec) 14%, transparent)",
+      boxShadow: "inset 2px 0 0 var(--editor-exec)",
     },
   },
   { dark: true },

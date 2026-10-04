@@ -89,7 +89,7 @@ function MemoryCanvas({ memory }: { memory: MemorySnapshot | null }) {
   }, [memory, renderedNodes, baseNodes, centerView])
 
   return (
-    <Panel className="relative h-full min-h-0 bg-canvas">
+    <Panel data-surface="memory" className="relative h-full min-h-0 bg-memory text-memory-foreground">
       <ReactFlow<MemoryNode, Edge>
         nodes={renderedNodes}
         edges={edges}
@@ -104,7 +104,7 @@ function MemoryCanvas({ memory }: { memory: MemorySnapshot | null }) {
         nodesDraggable={false}
         nodesConnectable={false}
       >
-        <Background variant={BackgroundVariant.Dots} gap={18} size={1} color="var(--canvas-dot)" />
+        <Background variant={BackgroundVariant.Dots} gap={18} size={1} color="var(--memory-dot)" />
         <FlowPanel position="top-right">
           <Button variant="outline" size="sm" onClick={centerView}>
             <Maximize aria-hidden="true" />

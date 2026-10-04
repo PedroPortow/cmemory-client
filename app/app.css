@@ -23,10 +23,12 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-canvas: var(--canvas);
-  --color-canvas-dot: var(--canvas-dot);
-  --color-heap: var(--heap);
-  --color-heap-foreground: var(--heap-foreground);
+  --color-memory: var(--memory);
+  --color-memory-foreground: var(--memory-foreground);
+  --color-memory-stack: var(--memory-stack);
+  --color-memory-heap: var(--memory-heap);
+  --color-memory-global: var(--memory-global);
+  --color-memory-freed: var(--memory-freed);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -63,13 +65,45 @@
   --input: #2f3541;
   --ring: #4cc9d9;
 
-  /* memory canvas surface */
-  --canvas: #101216;
-  --canvas-dot: #262b34;
+  /* editor */
+  --editor: #14161b;
+  --editor-foreground: #e6e9ef;
+  --editor-gutter: #8b93a3;
+  --editor-exec: #4cc9d9;
 
-  /* heap: contraponto ao --primary da stack */
-  --heap: #f0a53c;
-  --heap-foreground: #1a1206;
+  --syntax-comment: #5c6675;
+  --syntax-keyword: #c792ea;
+  --syntax-type: #4cc9d9;
+  --syntax-string: #a3d977;
+  --syntax-number: #f0a53c;
+  --syntax-function: #82aaff;
+  --syntax-operator: #8b93a3;
+  --syntax-variable: #e6e9ef;
+
+  /* memory canvas */
+  --memory: #101216;
+  --memory-dot: #262b34;
+  --memory-foreground: #e6e9ef;
+  --memory-card: #1a1d24;
+  --memory-muted: #21252e;
+  --memory-muted-foreground: #8b93a3;
+  --memory-border: #282d37;
+
+  --memory-stack: #4cc9d9;
+  --memory-heap: #f0a53c;
+  --memory-global: #e6e9ef;
+  --memory-freed: #ff6b6b;
+}
+
+[data-surface="memory"] {
+  --background: var(--memory);
+  --foreground: var(--memory-foreground);
+  --card: var(--memory-card);
+  --popover: var(--memory-card);
+  --muted: var(--memory-muted);
+  --muted-foreground: var(--memory-muted-foreground);
+  --border: var(--memory-border);
+  --input: var(--memory-border);
 }
 
 @layer base {

@@ -163,10 +163,10 @@ export function buildEdges(memory: MemorySnapshot | null): Edge[] {
     const targetSide = isSameColumn ? "right" : target.column === "heap" ? "left" : "right"
 
     const stroke = target.freed
-      ? "var(--destructive)"
+      ? "var(--memory-freed)"
       : pointer.column === "stack"
-        ? "var(--primary)"
-        : "var(--heap)"
+        ? "var(--memory-stack)"
+        : "var(--memory-heap)"
 
     edges.push({
       id: `${addr}->${value}`,

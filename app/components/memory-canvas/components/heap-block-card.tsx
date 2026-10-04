@@ -18,7 +18,7 @@ function HeapBlockCard({ data }: NodeProps<HeapNode>) {
     <CanvasCard
       className={cn(
         "relative w-75 rounded-lg border bg-card shadow-sm",
-        freed ? "border-dashed opacity-60" : "border-heap/25",
+        freed ? "border-dashed opacity-60" : "border-memory-heap/25",
       )}
     >
       <div className="relative px-2.5 py-2">
@@ -43,7 +43,7 @@ function HeapBlockCard({ data }: NodeProps<HeapNode>) {
           <span
             className={cn(
               "shrink-0 font-mono text-[13px] font-semibold",
-              freed ? "text-muted-foreground" : "text-heap",
+              freed ? "text-muted-foreground" : "text-memory-heap",
             )}
           >
             #{index + 1}
@@ -55,7 +55,7 @@ function HeapBlockCard({ data }: NodeProps<HeapNode>) {
           <span
             className={cn(
               "ml-auto shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px]",
-              freed ? "bg-muted text-muted-foreground" : "bg-heap/15 text-heap",
+              freed ? "bg-muted text-muted-foreground" : "bg-memory-heap/15 text-memory-heap",
             )}
           >
             {block.size} B

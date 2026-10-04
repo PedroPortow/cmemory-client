@@ -11,9 +11,9 @@ function LaneLabel({ data }: NodeProps<LaneNode>) {
         className={cn(
           "text-[11px] font-semibold tracking-[0.18em] uppercase",
           {
-            globals: "text-globals",
-            stack: "text-primary",
-            heap: "text-heap",
+            globals: "text-memory-global",
+            stack: "text-memory-stack",
+            heap: "text-memory-heap",
           }[data.tone],
         )}
       >

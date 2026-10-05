@@ -1,8 +1,8 @@
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from "react"
-import Editor, { type Monaco } from "@monaco-editor/react"
+import { forwardRef, useEffect, useImperativeHandle, useState } from "react"
+import Editor from "@monaco-editor/react"
 import type { editor } from "monaco-editor"
 import { Panel } from "~/components/ui/panel"
-import OneDarkPro from "~/theme/onedarkpro.json"
+import { useEditorTheme } from "./hooks/useEditorTheme"
 
 const SAMPLE = `#include <stdio.h>
 #include <stdlib.h>
@@ -137,6 +137,7 @@ const EditorPanel = forwardRef<EditorHandle, Props>(function EditorPanel(
   ref,
 ) {
   const [instance, setInstance] = useState<editor.IStandaloneCodeEditor | null>(null)
+  const { theme, defineTheme } = useEditorTheme()
 
   useEffect(() => {
     const model = instance?.getModel()
@@ -170,21 +171,13 @@ const EditorPanel = forwardRef<EditorHandle, Props>(function EditorPanel(
     [instance],
   )
 
-  const setTheme = useCallback((monaco: Monaco) => {
-    monaco.editor.defineTheme("OneDarkPro", {
-      base: "vs-dark",
-      inherit: true,
-      ...OneDarkPro,
-    })
-  }, [])
-
   return (
     <Panel className="h-full">
       <Editor
         height="100%"
         defaultLanguage="c"
-        theme="OneDarkPro"
-        beforeMount={setTheme}
+        theme={theme}
+        beforeMount={defineTheme}
         defaultValue={SAMPLE}
         onMount={setInstance}
         onChange={onChange}

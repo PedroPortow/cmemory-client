@@ -48,11 +48,7 @@ export function useDebugSession() {
           if (pending.current === controller) pending.current = null
         }
       },
-      next: () => dispatch({ type: "step", kind: "over" }),
-      stepInto: () => dispatch({ type: "step", kind: "into" }),
-      stepOut: () => dispatch({ type: "step", kind: "out" }),
-      back: () => dispatch({ type: "back" }),
-      restart: () => dispatch({ type: "restart" }),
+      seek: (index: number) => dispatch({ type: "seek", index }),
       clear() {
         pending.current?.abort()
         pending.current = null
@@ -68,9 +64,6 @@ export function useDebugSession() {
     memory: step?.memory ?? null,
     line: step?.isLast ? null : (step?.memory?.frames?.[0]?.line ?? null),
     console: consoleEntries(state),
-    canExecute: !state.loading,
-    canStep: !!state.trace && state.index < state.trace.steps.length - 1,
-    canGoBack: state.index > 0,
     editorLocked: state.loading,
     commands,
   }

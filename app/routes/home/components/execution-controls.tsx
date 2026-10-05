@@ -1,10 +1,10 @@
 import {
-  ArrowDownToLine,
-  ArrowUpFromLine,
-  ChevronsRight,
-  History,
+  ChevronFirst,
+  ChevronLast,
+  ChevronLeft,
+  ChevronRight,
+  LoaderCircle,
   Play,
-  RotateCcw,
 } from "lucide-react"
 import { Button } from "~/components/ui/button"
 import type { DebugSession } from "~/routes/home/hooks/use-debug-session"
@@ -14,51 +14,81 @@ interface ExecutionControlsProps {
   onExecute: () => void
 }
 
-export function ExecutionControls({ session, onExecute }: ExecutionControlsProps) {
-  const { canExecute, canStep, canGoBack, state, commands } = session
+function ExecutionControls({ session, onExecute }: ExecutionControlsProps) {
+  const { state, commands } = session
+  const { index } = state
+  const last = (state.trace?.steps.length ?? 0) - 1
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <Button size="sm" disabled={!canExecute} onClick={onExecute}>
-        <Play />
-        {state.loading ? "Executando…" : "Executar"}
-      </Button>
-      {state.loading && (
-        <Button size="sm" variant="outline" onClick={commands.clear}>
-          Cancelar
+    <header className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 px-2">
+      {state.loading ? (
+        <>
+          <Button size="sm" disabled>
+            <LoaderCircle className="animate-spin" />
+            Executando…
+          </Button>
+          <Button size="sm" variant="ghost" onClick={commands.clear}>
+            Cancelar
+          </Button>
+        </>
+      ) : (
+        <Button size="sm" onClick={onExecute}>
+          <Play />
+          Executar
         </Button>
       )}
 
-      <span className="mx-1 h-5 w-px bg-border" />
-
-      <Button size="sm" variant="outline" disabled={!canStep} onClick={commands.next}>
-        <ChevronsRight />
-        Próximo
-      </Button>
-      <Button size="sm" variant="outline" disabled={!canStep} onClick={commands.stepInto}>
-        <ArrowDownToLine />
-        Entrar
-      </Button>
-      <Button size="sm" variant="outline" disabled={!canStep} onClick={commands.stepOut}>
-        <ArrowUpFromLine />
-        Sair
-      </Button>
-      <Button size="sm" variant="outline" disabled={!canGoBack} onClick={commands.back}>
-        <History />
-        Retroceder
-      </Button>
-      <Button size="sm" variant="ghost" disabled={!canGoBack} onClick={commands.restart}>
-        <RotateCcw />
-        Reiniciar
-      </Button>
-
-      <div className="ml-auto flex items-center gap-2">
-        {state.trace && state.trace.steps.length > 0 && (
-          <span className="text-xs text-muted-foreground" aria-live="polite">
-            Passo {state.index + 1} de {state.trace.steps.length}
+      {last > 0 && (
+        <div className="flex min-w-56 flex-1 items-center gap-1">
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            title="Início"
+            disabled={index === 0}
+            onClick={() => commands.seek(0)}
+          >
+            <ChevronFirst />
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            title="Passo anterior"
+            aria-label="Passo anterior"
+            disabled={index === 0}
+            onClick={() => commands.seek(index - 1)}
+          >
+            <ChevronLeft />
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            title="Próximo passo"
+            aria-label="Próximo passo"
+            disabled={index === last}
+            onClick={() => commands.seek(index + 1)}
+          >
+            <ChevronRight />
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            title="Fim"
+            aria-label="Fim"
+            disabled={index === last}
+            onClick={() => commands.seek(last)}
+          >
+            <ChevronLast />
+          </Button>
+          <span
+            aria-live="polite"
+            className="ml-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+          >
+            {index + 1} / {last + 1}
           </span>
-        )}
-      </div>
-    </div>
+        </div>
+      )}
+    </header>
   )
 }
+
+export { ExecutionControls }

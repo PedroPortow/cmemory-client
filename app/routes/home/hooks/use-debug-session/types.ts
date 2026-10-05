@@ -12,15 +12,11 @@ export interface SessionState {
   error: string | null
 }
 
-export type StepKind = "into" | "over" | "out"
-
 export type Action =
   | { type: "start" }
   | { type: "loaded"; trace: ExecutionTrace }
   | { type: "failed"; message: string }
-  | { type: "step"; kind: StepKind }
-  | { type: "back" }
-  | { type: "restart" }
+  | { type: "seek"; index: number }
   | { type: "clear" }
 
 export const initialState: SessionState = {

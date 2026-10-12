@@ -1,3 +1,4 @@
+import { useEffect } from "react"
 import {
   ChevronFirst,
   ChevronLast,
@@ -18,6 +19,22 @@ function ExecutionControls({ session, onExecute }: ExecutionControlsProps) {
   const { state, commands } = session
   const { index } = state
   const last = (state.trace?.steps.length ?? 0) - 1
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      const target = event.target as HTMLElement
+
+      if (target.closest("input, textarea, [contenteditable], .monaco-editor")) return
+
+      // nos limites o seek nao muda nada mas ainda re-renderiza a tela
+      if (event.key === "ArrowLeft" && index > 0) commands.seek(index - 1)
+      if (event.key === "ArrowRight" && index < last) commands.seek(index + 1)
+    }
+
+    window.addEventListener("keydown", onKeyDown)
+
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [commands, index, last])
 
   return (
     <header className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 px-2">

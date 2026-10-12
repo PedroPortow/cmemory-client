@@ -18,7 +18,7 @@ import type { MemorySnapshot } from "~/lib/protocol"
 import { HeapBlockCard } from "./components/heap-block-card"
 import { LaneLabel } from "./components/lane-label"
 import { buildEdges, buildNodes, stackColumns, type MemoryNode } from "./graph"
-import { FrameCard } from "./components/frame-card"
+import { FrameCard, StaticCard } from "./components/frame-card"
 import { BowEdge } from "./components/bow-edge"
 
 const EDGE_TYPES = { bow: BowEdge }
@@ -27,6 +27,7 @@ const NODE_TYPES = {
   frame: FrameCard,
   heap: HeapBlockCard,
   lane: LaneLabel,
+  static: StaticCard,
 }
 
 function MemoryCanvas({ memory }: { memory: MemorySnapshot | null }) {
@@ -114,6 +115,16 @@ function MemoryCanvas({ memory }: { memory: MemorySnapshot | null }) {
             <Maximize aria-hidden="true" />
           </Button>
         </FlowPanel>
+        {memory && (
+          <FlowPanel
+            position="bottom-left"
+            className="flex items-center gap-1.5 text-[11px] text-muted-foreground"
+          >
+            <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono">←</kbd>
+            <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono">→</kbd>
+            retroceder/avançar
+          </FlowPanel>
+        )}
         <Controls position="bottom-right" showInteractive={false} showFitView={false} />
       </ReactFlow>
     </Panel>

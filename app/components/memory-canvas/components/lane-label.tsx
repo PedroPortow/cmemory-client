@@ -2,7 +2,7 @@ import type { Node, NodeProps } from "@xyflow/react"
 
 import { cn } from "~/lib/utils"
 
-type LaneNode = Node<{ title: string; hint: string; tone: "globals" | "stack" | "heap" }, "lane">
+type LaneNode = Node<{ title: string; hint: string; tone: "static" | "stack" | "heap" }, "lane">
 
 function LaneLabel({ data }: NodeProps<LaneNode>) {
   return (
@@ -11,7 +11,7 @@ function LaneLabel({ data }: NodeProps<LaneNode>) {
         className={cn(
           "text-[11px] font-semibold tracking-[0.18em] uppercase",
           {
-            globals: "text-memory-global",
+            static: "text-memory-static",
             stack: "text-memory-stack",
             heap: "text-memory-heap",
           }[data.tone],

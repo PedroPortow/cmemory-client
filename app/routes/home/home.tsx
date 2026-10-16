@@ -1,6 +1,4 @@
 import { useCallback, useRef } from "react"
-import type { Route } from "./+types/home"
-import { Panel } from "~/components/ui/panel"
 import { useDebugSession } from "~/routes/home/hooks/use-debug-session"
 import { EditorPanel, type EditorHandle } from "./components/editor-panel/editor-panel"
 import { ExecutionControls } from "./components/execution-controls"
@@ -21,7 +19,6 @@ function Home() {
 
   return (
     <main className="flex h-screen flex-col">
-      {/*<header className="px-2 py-4"></header>*/}
       <ResizableWorkspace
         left={
           <>
@@ -34,7 +31,7 @@ function Home() {
             />
           </>
         }
-        right={<MemoryCanvas memory={session.memory} />}
+        right={<MemoryCanvas memory={session.memory} diff={session.diff} />}
       />
     </main>
   )

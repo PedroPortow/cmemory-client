@@ -1,16 +1,45 @@
+import { use } from "react"
 import type { Variable as Var } from "~/lib/protocol"
-import Variable from "./variable"
+import { cn } from "~/lib/utils"
+import { DiffContext } from "../../diff-context"
+import StructFields from "./struct-fields"
 
-export default function ArrayElements({ elements }: { elements: Var[] }) {
+// TODO ARRUMAR ISSO NO SERVER, TEMPORARIO
+function cellValue(value: string): string {
+  return value.replace(/^-?\d+ (?=')/, "").replace("'\\000'", "'\\0'")
+}
+
+function ArrayElements({ elements }: { elements: Var[] }) {
+  const changed = use(DiffContext)
+
+  if (elements.some((element) => element.kind !== "scalar")) {
+    return <StructFields fields={elements} />
+  }
+
+  const values = elements.map((element) => cellValue(element.value))
+
+  // as colunas ficam com a largura do maior valor
+  const width = Math.max(4, ...values.map((value) => value.length)) + 2
+
   return (
-    <div className="nowheel min-w-0 overflow-x-auto rounded border border-border/60">
-      <div className="flex divide-x divide-border/60 no-scrollbar">
-        {elements.map((element, index) => (
-          <div key={element.name} className="min-w-20 shrink-0">
-            <Variable variable={element} label={`[${index}]`} showType={false} showAdress={false} />
-          </div>
-        ))}
-      </div>
+    <div
+      className="grid font-mono text-[12px] gap-1"
+      style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${width}ch, 1fr))` }}
+    >
+      {values.map((value, index) => (
+        <div
+          key={index}
+          className={cn(
+            "bg-secondary border border-grey/60 px-1 py-2 rounded-sm text",
+            changed.has(elements[index].address) && "bg-memory-changed/20",
+          )}
+        >
+          <div className="text-[9px] text-muted-foreground">[{index}]</div>
+          {value}
+        </div>
+      ))}
     </div>
   )
 }
+
+export { ArrayElements }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef } from "react"
-import { fillHeap, type ExecutionTrace } from "~/lib/protocol"
+import { changedAddresses, fillHeap, type ExecutionTrace } from "~/lib/protocol"
 import reducer, { consoleEntries } from "./reducer"
 import { initialState } from "./types"
 
@@ -59,9 +59,14 @@ export function useDebugSession() {
   )
 
   const step = state.trace?.steps[state.index]
+  const memory = step?.memory ?? null
+  const before = state.trace?.steps[state.index - 1]?.memory ?? null
+  const diff = useMemo(() => changedAddresses(before, memory), [before, memory])
+
   return {
     state,
-    memory: step?.memory ?? null,
+    memory,
+    diff,
     line: step?.isLast ? null : (step?.memory?.frames?.[0]?.line ?? null),
     console: consoleEntries(state),
     editorLocked: state.loading,

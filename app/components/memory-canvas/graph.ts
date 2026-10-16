@@ -1,11 +1,11 @@
 import { MarkerType, type Edge } from "@xyflow/react"
 import type { MemorySnapshot, Variable } from "~/lib/protocol"
 import { handleId, parseAddress } from "./address"
-import type { FrameNode } from "./components/frame-card"
+import type { FrameNode, StaticNode } from "./components/frame-card"
 import type { HeapNode } from "./components/heap-block-card"
 import type { LaneNode } from "./components/lane-label"
 
-export type MemoryNode = FrameNode | HeapNode | LaneNode
+export type MemoryNode = FrameNode | HeapNode | LaneNode | StaticNode
 
 type Column = "stack" | "heap"
 
@@ -27,7 +27,8 @@ const COLUMNS = {
   heap: { x: 440, gap: 24 },
 }
 
-const LANE_Y = -44
+const LANE_HEIGHT = 44 // titulo da lane ate o primeiro card
+const SECTION_GAP = 32 // entre a regiao estatica e a stack
 const DEFAULT_HEIGHT = 120 // antes do react flow medir o no
 
 // id compartilhado entre nos e arestas
@@ -37,16 +38,33 @@ function frameId(i: number): string {
 
 export function buildNodes(memory: MemorySnapshot | null): MemoryNode[] {
   const frames = memory?.frames ?? []
+  const statics = memory?.statics ?? []
   const heap = memory?.heap ?? []
 
   const maxSize = Math.max(0, ...heap.map((block) => block.size))
 
   // y real vem do stackColumns
   const nodes: MemoryNode[] = [
+    ...(statics.length
+      ? [
+          {
+            id: "lane-static",
+            type: "lane",
+            position: { x: COLUMNS.stack.x, y: 0 },
+            data: { title: "Estática", tone: "static", hint: `${statics.length} variáveis` },
+          } satisfies LaneNode,
+          {
+            id: "static",
+            type: "static",
+            position: { x: COLUMNS.stack.x, y: 0 },
+            data: { variables: statics },
+          } satisfies StaticNode,
+        ]
+      : []),
     {
       id: "lane-stack",
       type: "lane",
-      position: { x: COLUMNS.stack.x, y: LANE_Y },
+      position: { x: COLUMNS.stack.x, y: 0 },
       data: {
         title: "Stack",
         tone: "stack",
@@ -56,7 +74,7 @@ export function buildNodes(memory: MemorySnapshot | null): MemoryNode[] {
     {
       id: "lane-heap",
       type: "lane",
-      position: { x: COLUMNS.heap.x, y: LANE_Y },
+      position: { x: COLUMNS.heap.x, y: 0 },
       data: {
         title: "Heap",
         tone: "heap",
@@ -86,16 +104,16 @@ export function stackColumns(nodes: MemoryNode[]): MemoryNode[] {
   const bottom = { stack: 0, heap: 0 }
 
   return nodes.map((node) => {
-    if (node.type !== "frame" && node.type !== "heap") return node
+    // buildNodes ja coloca cada no no x da sua coluna, aqui so muda o y
+    const column = node.position.x === COLUMNS.heap.x ? "heap" : "stack"
 
-    const column = node.type === "frame" ? "stack" : "heap"
+    const isLane = node.type === "lane"
+    const y = isLane && bottom[column] ? bottom[column] + SECTION_GAP : bottom[column]
 
-    const { x, gap } = COLUMNS[column]
-    const y = bottom[column]
+    bottom[column] =
+      y + (isLane ? LANE_HEIGHT : (node.measured?.height ?? DEFAULT_HEIGHT) + COLUMNS[column].gap)
 
-    bottom[column] += (node.measured?.height ?? DEFAULT_HEIGHT) + gap
-
-    return node.position.x === x && node.position.y === y ? node : { ...node, position: { x, y } }
+    return node.position.y === y ? node : { ...node, position: { ...node.position, y } }
   })
 }
 
@@ -116,24 +134,25 @@ export function buildEdges(memory: MemorySnapshot | null): Edge[] {
   const pointers: PointerNode[] = []
   const edges: Edge[] = []
 
-  const { frames, heap } = memory ?? {}
+  const { frames, statics, heap } = memory ?? {}
 
-  ;(frames ?? []).forEach((frame, i) => {
+  // regiao estatica fica na coluna da stack
+  function visit(variable: Variable, node: string) {
+    const address = parseAddress(variable.address)
+
+    if (address && !targetsByAddress.has(address)) {
+      targetsByAddress.set(address, { node, column: "stack", freed: false })
+    }
+
+    pointers.push(...collectPointers(variable, node, "stack"))
+  }
+
+  statics?.forEach((variable) => visit(variable, "static"))
+
+  frames?.forEach((frame, i) => {
     const variables = [...(frame.args ?? []), ...(frame.locals ?? [])]
 
-    variables.forEach((variable) => {
-      const address = parseAddress(variable.address)
-
-      if (address && !targetsByAddress.has(address)) {
-        targetsByAddress.set(address, {
-          node: frameId(i),
-          column: "stack",
-          freed: false,
-        })
-      }
-
-      pointers.push(...collectPointers(variable, frameId(i), "stack"))
-    })
+    variables.forEach((variable) => visit(variable, frameId(i)))
   })
 
   ;(heap ?? []).forEach((block) => {

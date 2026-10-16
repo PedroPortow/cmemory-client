@@ -27,8 +27,9 @@
   --color-memory-foreground: var(--memory-foreground);
   --color-memory-stack: var(--memory-stack);
   --color-memory-heap: var(--memory-heap);
-  --color-memory-global: var(--memory-global);
+  --color-memory-static: var(--memory-static);
   --color-memory-freed: var(--memory-freed);
+  --color-memory-changed: var(--memory-changed);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -91,8 +92,9 @@
 
   --memory-stack: #4cc9d9;
   --memory-heap: #f0a53c;
-  --memory-global: #e6e9ef;
+  --memory-static: #e6e9ef;
   --memory-freed: #ff6b6b;
+  --memory-changed: #f1fa8c;
 }
 
 [data-surface="memory"] {

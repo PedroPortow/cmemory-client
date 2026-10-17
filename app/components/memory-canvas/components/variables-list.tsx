@@ -16,7 +16,7 @@ function VariableList({
       {variables.length ? (
         variables.map(({ variable, tag }, index) => (
           <Fragment key={variable.name}>
-            <Variable variable={variable} tag={tag} anchor />
+            <Variable variable={variable} tag={tag} />
             {index < variables.length - 1 && <Separator />}
           </Fragment>
         ))

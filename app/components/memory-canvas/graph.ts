@@ -1,22 +1,25 @@
 import { MarkerType, type Edge } from "@xyflow/react"
-import type { MemorySnapshot, Variable } from "~/lib/protocol"
+import type { HeapBlock, MemorySnapshot, Variable } from "~/lib/protocol"
 import { handleId, parseAddress } from "./address"
-import type { FrameNode, StaticNode } from "./components/frame-card"
+import type { FrameNode } from "./components/frame-card"
 import type { HeapNode } from "./components/heap-block-card"
 import type { LaneNode } from "./components/lane-label"
+import type { StaticNode } from "./components/static-card"
 
 export type MemoryNode = FrameNode | HeapNode | LaneNode | StaticNode
 
 type Column = "stack" | "heap"
 
+// recebe seta
 interface Target {
   node: string
   column: Column
   freed: boolean
 }
 
-interface PointerNode {
-  addr: string
+// de onde a seta sai
+interface Pointer {
+  address: string
   value: string
   node: string
   column: Column
@@ -30,11 +33,6 @@ const COLUMNS = {
 const LANE_HEIGHT = 44 // titulo da lane ate o primeiro card
 const SECTION_GAP = 32 // entre a regiao estatica e a stack
 const DEFAULT_HEIGHT = 120 // antes do react flow medir o no
-
-// id compartilhado entre nos e arestas
-function frameId(i: number): string {
-  return `frame-${i}`
-}
 
 export function buildNodes(memory: MemorySnapshot | null): MemoryNode[] {
   const frames = memory?.frames ?? []
@@ -82,7 +80,7 @@ export function buildNodes(memory: MemorySnapshot | null): MemoryNode[] {
       },
     },
     ...frames.map((frame, i): FrameNode => ({
-      id: frameId(i),
+      id: `frame-${i}`,
       type: "frame",
       position: { x: COLUMNS.stack.x, y: 0 },
       data: { frame, active: i === 0 },
@@ -117,88 +115,92 @@ export function stackColumns(nodes: MemoryNode[]): MemoryNode[] {
   })
 }
 
-function collectPointers(variable: Variable, node: string, column: Column): PointerNode[] {
-  const current =
-    variable.kind === "pointer"
-      ? [{ addr: variable.address, value: variable.value, node, column }]
-      : []
+type TargetAdressMap = Map<string, Target>
 
-  return [
-    ...current,
-    ...(variable.fields ?? []).flatMap((field) => collectPointers(field, node, column)),
-  ]
+// uma seta por ponteiro: acha o alvo pelo endereço, sen  o bloco do heap que contém
+export function buildEdges(memory: MemorySnapshot | null): Edge[] {
+  const { targets, pointers } = indexMemory(memory)
+
+  return pointers.flatMap((pointer) => {
+    const target = targets.get(pointer.value)
+
+    return target ? [buildEdge(pointer, target)] : []
+  })
 }
 
-export function buildEdges(memory: MemorySnapshot | null): Edge[] {
-  const targetsByAddress = new Map<string, Target>() // Map endereço -> NÓ
-  const pointers: PointerNode[] = []
-  const edges: Edge[] = []
+// percorre a memória juntando os ponteiros e os alvos (endereço -> onde a seta chega).
+function indexMemory(memory: MemorySnapshot | null): {
+  targets: TargetAdressMap
+  pointers: Pointer[]
+} {
+  const targets: TargetAdressMap = new Map()
+  const pointers: Pointer[] = []
 
-  const { frames, statics, heap } = memory ?? {}
-
-  // regiao estatica fica na coluna da stack
-  function visit(variable: Variable, node: string) {
-    const address = parseAddress(variable.address)
-
-    if (address && !targetsByAddress.has(address)) {
-      targetsByAddress.set(address, { node, column: "stack", freed: false })
+  const addTarget = (address: string | null, node: string, column: Column, freed = false) => {
+    if (address && !targets.has(address)) {
+      targets.set(address, { node, column, freed })
     }
-
-    pointers.push(...collectPointers(variable, node, "stack"))
   }
 
-  statics?.forEach((variable) => visit(variable, "static"))
+  const findPointersAndTargets = ({ variable, node, column }: { variable: Variable; node: string; column: Column }) => {
+    const address = parseAddress(variable.address)
+    const value = parseAddress(variable.value)
 
-  frames?.forEach((frame, i) => {
+    addTarget(address, node, column)
+
+    if (variable.kind === "pointer" && address && value) {
+      pointers.push({ address, value, node, column })
+    }
+
+    variable.fields?.forEach((field) => findPointersAndTargets({ variable: field, node, column }))
+  }
+
+  // estatica fica na coluna da stack por enquanto
+  memory?.statics?.forEach((variable) => findPointersAndTargets({ variable, node: "static", column: "stack" }))
+
+  memory?.frames?.forEach((frame, i) => {
     const variables = [...(frame.args ?? []), ...(frame.locals ?? [])]
 
-    variables.forEach((variable) => visit(variable, frameId(i)))
+    variables.forEach((variable) => findPointersAndTargets({ variable, node: `frame-${i}`, column: "stack" }))
   })
 
-  ;(heap ?? []).forEach((block) => {
-    const address = parseAddress(block.address)
-    const freed = block.status === "freed"
+  const heap = memory?.heap ?? []
 
-    if (address && !targetsByAddress.has(address)) {
-      targetsByAddress.set(address, { node: block.id, column: "heap", freed })
-    }
+  heap
+    .filter((block) => !isFreed(block))
+    .forEach((block) => {
+      addTarget(parseAddress(block.address), block.id, "heap") // proprio bloco pode ser um target (por enqunanto pelo menos)
+                                                               // TODO: revisar isso
 
-    // conteudo de bloco liberado nao e renderizado
-    if (block.content && !freed) {
-      pointers.push(...collectPointers(block.content, block.id, "heap"))
-    }
-  })
-
-  pointers.forEach((pointer) => {
-    const addr = parseAddress(pointer.addr)
-    const value = parseAddress(pointer.value)
-
-    const target = value ? targetsByAddress.get(value) : undefined
-
-    if (!addr || !value || !target) return
-
-    const isSameColumn = pointer.column === target.column
-    const sourceSide = pointer.column === "stack" || isSameColumn ? "right" : "left"
-    const targetSide = isSameColumn ? "right" : target.column === "heap" ? "left" : "right"
-
-    const stroke = target.freed
-      ? "var(--memory-freed)"
-      : pointer.column === "stack"
-        ? "var(--memory-stack)"
-        : "var(--memory-heap)"
-
-    edges.push({
-      id: `${addr}->${value}`,
-      source: pointer.node,
-      sourceHandle: handleId(addr, sourceSide),
-      target: target.node,
-      targetHandle: handleId(value, targetSide),
-      type: isSameColumn ? "bow" : "default",
-      markerEnd: { type: MarkerType.ArrowClosed, color: stroke },
-      animated: true,
-      style: { stroke, strokeWidth: 1.5 },
+      if (block.content) findPointersAndTargets({ variable: block.content, node: block.id, column: "heap" })
     })
-  })
 
-  return edges
+  heap
+    .filter(isFreed)
+    .forEach((block) => addTarget(parseAddress(block.address), block.id, "heap", true))
+
+  return { targets, pointers }
+}
+
+function isFreed(block: HeapBlock): boolean {
+  return block.status === "freed"
+}
+
+function buildEdge(pointer: Pointer, target: Target): Edge {
+  const isSameColumn = pointer.column === target.column
+
+  const side = (column: Column) => (column === "heap" && !isSameColumn ? "left" : "right")
+  const stroke = target.freed ? "var(--memory-freed)" : `var(--memory-${pointer.column})`
+
+  return {
+    id: `${pointer.address}->${pointer.value}`,
+    source: pointer.node,
+    sourceHandle: handleId(pointer.address, side(pointer.column)),
+    target: target.node,
+    targetHandle: handleId(pointer.value, side(target.column)),
+    type: isSameColumn ? "bow" : "default",
+    markerEnd: { type: MarkerType.ArrowClosed, color: stroke },
+    animated: true,
+    style: { stroke, strokeWidth: 1.5 },
+  }
 }

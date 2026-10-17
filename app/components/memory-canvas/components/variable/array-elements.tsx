@@ -1,7 +1,9 @@
 import { use } from "react"
 import type { Variable as Var } from "~/lib/protocol"
 import { cn } from "~/lib/utils"
+import { parseAddress } from "../../address"
 import { DiffContext } from "../../diff-context"
+import { TargetHandles } from "./target-handles"
 import StructFields from "./struct-fields"
 
 // TODO ARRUMAR ISSO NO SERVER, TEMPORARIO
@@ -26,18 +28,23 @@ function ArrayElements({ elements }: { elements: Var[] }) {
       className="grid font-mono text-[12px] gap-1"
       style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${width}ch, 1fr))` }}
     >
-      {values.map((value, index) => (
-        <div
-          key={index}
-          className={cn(
-            "bg-secondary border border-grey/60 px-1 py-2 rounded-sm text",
-            changed.has(elements[index].address) && "bg-memory-changed/20",
-          )}
-        >
-          <div className="text-[9px] text-muted-foreground">[{index}]</div>
-          {value}
-        </div>
-      ))}
+      {values.map((value, index) => {
+        const address = parseAddress(elements[index].address)
+
+        return (
+          <div
+            key={index}
+            className={cn(
+              "relative bg-secondary border border-grey/60 px-1 py-2 rounded-sm text",
+              changed.has(elements[index].address) && "bg-memory-changed/20",
+            )}
+          >
+            {address && <TargetHandles address={address} />}
+            <div className="text-[9px] text-muted-foreground">[{index}]</div>
+            {value}
+          </div>
+        )
+      })}
     </div>
   )
 }

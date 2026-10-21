@@ -2,7 +2,7 @@ import { useId, type ReactNode } from "react"
 import { ChevronRight, Terminal } from "lucide-react"
 import { Panel } from "~/components/ui/panel"
 import { cn } from "~/lib/utils"
-import type { ConsoleEntry } from "~/routes/home/hooks/use-debug-session"
+import type { ConsoleEntry } from "~/hooks/use-debug-session/types"
 
 const colors: Record<ConsoleEntry["kind"], string> = {
   stdout: "text-foreground",

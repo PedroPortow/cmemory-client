@@ -32,7 +32,7 @@ export interface MemorySnapshot {
   // index 0 === active frame
   frames: Frame[] | null
   statics: Variable[] | null
-  // o servidor omite a heap quando ela não mudou, ver fillHeap
+  // o servidor omite a heap quando ela não mudou, ver fillHeap em services/api
   heap?: HeapBlock[] | null
 }
 
@@ -47,52 +47,4 @@ export interface ExecutionTrace {
   diagnostics: string
   steps: TraceStep[]
   exitCode?: number
-}
-
-// passos sem heap repetem a do passo anterior
-export function fillHeap(trace: ExecutionTrace): ExecutionTrace {
-  let heap: HeapBlock[] | null = null
-  for (const { memory } of trace.steps) {
-    if (!memory) continue
-    if (memory.heap === undefined) memory.heap = heap
-    else heap = memory.heap
-  }
-  return trace
-}
-
-// só as folhas: campo de struct e célula de array têm endereço próprio
-function buildAddressToValueMap(memory: MemorySnapshot | null): Map<string, string> {
-  const values = new Map<string, string>()
-
-  function visit(variable: Variable) {
-    if (variable.fields?.length) variable.fields.forEach(visit)
-    else values.set(variable.address, variable.value)
-  }
-
-  memory?.statics?.forEach(visit)
-  memory?.frames?.forEach((frame) =>
-    [...(frame.args ?? []), ...(frame.locals ?? [])].forEach(visit),
-  )
-  memory?.heap?.forEach((block) => block.content && visit(block.content))
-
-  return values
-}
-
-// endereço identifica a variável entre passos, o valor é o que se compara.
-// endereço que não existia antes (frame novo, bloco novo) não conta como mudança
-export function changedAddresses(
-  before: MemorySnapshot | null,
-  after: MemorySnapshot | null,
-): Set<string> {
-  const changed = new Set<string>()
-
-  if (!before) return changed
-
-  const old = buildAddressToValueMap(before)
-
-  buildAddressToValueMap(after).forEach((value, address) => {
-    if (old.has(address) && old.get(address) !== value) changed.add(address)
-  })
-
-  return changed
 }

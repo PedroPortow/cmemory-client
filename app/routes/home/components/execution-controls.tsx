@@ -8,7 +8,7 @@ import {
   Play,
 } from "lucide-react"
 import { Button } from "~/components/ui/button"
-import type { DebugSession } from "~/routes/home/hooks/use-debug-session"
+import type { DebugSession } from "~/hooks/use-debug-session/use-debug-session"
 
 interface ExecutionControlsProps {
   session: DebugSession
@@ -16,7 +16,7 @@ interface ExecutionControlsProps {
 }
 
 function ExecutionControls({ session, onExecute }: ExecutionControlsProps) {
-  const { state, commands } = session
+  const { state, seek, clear } = session
   const { index } = state
   const last = (state.trace?.steps.length ?? 0) - 1
 
@@ -27,14 +27,14 @@ function ExecutionControls({ session, onExecute }: ExecutionControlsProps) {
       if (target.closest("input, textarea, [contenteditable], .monaco-editor")) return
 
       // nos limites o seek nao muda nada mas ainda re-renderiza a tela
-      if (event.key === "ArrowLeft" && index > 0) commands.seek(index - 1)
-      if (event.key === "ArrowRight" && index < last) commands.seek(index + 1)
+      if (event.key === "ArrowLeft" && index > 0) seek(index - 1)
+      if (event.key === "ArrowRight" && index < last) seek(index + 1)
     }
 
     window.addEventListener("keydown", onKeyDown)
 
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [commands, index, last])
+  }, [seek, index, last])
 
   return (
     <header className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 px-2">
@@ -44,7 +44,7 @@ function ExecutionControls({ session, onExecute }: ExecutionControlsProps) {
             <LoaderCircle className="animate-spin" />
             Executando…
           </Button>
-          <Button size="sm" variant="ghost" onClick={commands.clear}>
+          <Button size="sm" variant="ghost" onClick={clear}>
             Cancelar
           </Button>
         </>
@@ -62,7 +62,7 @@ function ExecutionControls({ session, onExecute }: ExecutionControlsProps) {
             variant="ghost"
             title="Início"
             disabled={index === 0}
-            onClick={() => commands.seek(0)}
+            onClick={() => seek(0)}
           >
             <ChevronFirst />
           </Button>
@@ -72,7 +72,7 @@ function ExecutionControls({ session, onExecute }: ExecutionControlsProps) {
             title="Passo anterior"
             aria-label="Passo anterior"
             disabled={index === 0}
-            onClick={() => commands.seek(index - 1)}
+            onClick={() => seek(index - 1)}
           >
             <ChevronLeft />
           </Button>
@@ -82,7 +82,7 @@ function ExecutionControls({ session, onExecute }: ExecutionControlsProps) {
             title="Próximo passo"
             aria-label="Próximo passo"
             disabled={index === last}
-            onClick={() => commands.seek(index + 1)}
+            onClick={() => seek(index + 1)}
           >
             <ChevronRight />
           </Button>
@@ -92,7 +92,7 @@ function ExecutionControls({ session, onExecute }: ExecutionControlsProps) {
             title="Fim"
             aria-label="Fim"
             disabled={index === last}
-            onClick={() => commands.seek(last)}
+            onClick={() => seek(last)}
           >
             <ChevronLast />
           </Button>

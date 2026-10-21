@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react"
 import { Group, Panel, Separator, usePanelRef } from "react-resizable-panels"
-import type { ConsoleEntry } from "~/routes/home/hooks/use-debug-session"
+import type { ConsoleEntry } from "~/hooks/use-debug-session/types"
 import { OutputConsole } from "./output-console"
 
 const COLLAPSED_HEIGHT = 38

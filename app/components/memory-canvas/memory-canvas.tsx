@@ -8,7 +8,9 @@ import {
   ReactFlow,
   type Edge,
   type NodeChange,
+  type OnNodeDrag,
   type ReactFlowInstance,
+  type XYPosition,
 } from "@xyflow/react"
 import "@xyflow/react/dist/style.css"
 import { Maximize } from "lucide-react"
@@ -17,7 +19,7 @@ import { Panel } from "~/components/ui/panel"
 import type { MemorySnapshot } from "~/lib/protocol"
 import { HeapBlockCard } from "./components/heap-block-card"
 import { LaneLabel } from "./components/lane-label"
-import { buildEdges, buildNodes, stackColumns, type MemoryNode } from "./graph"
+import { buildEdges, buildNodes, columnOf, stackColumns, type MemoryNode } from "./graph"
 import { DiffContext } from "./diff-context"
 import { FrameCard } from "./components/frame-card"
 import { BowEdge } from "./components/bow-edge"
@@ -35,6 +37,12 @@ const NODE_TYPES = {
 function MemoryCanvas({ memory, diff }: { memory: MemorySnapshot | null; diff: Set<string> }) {
   const flow = useRef<ReactFlowInstance<MemoryNode, Edge> | null>(null)
   const initialViewportFitDone = useRef(false)
+  // posição que o usuário deu a cada bloco, mantida entre snapshots enquanto o bloco existir
+  const pinned = useRef(new Map<string, XYPosition>())
+  // a stack se move como um bloco so, pra continuar empilhada
+  const stackOffset = useRef<XYPosition>({ x: 0, y: 0 })
+  // offset e posicao do no no inicio do arraste da stack
+  const stackDrag = useRef<{ offset: XYPosition; position: XYPosition } | null>(null)
 
   const baseNodes = useMemo(() => buildNodes(memory), [memory])
   const edges = useMemo(() => buildEdges(memory), [memory])
@@ -44,6 +52,8 @@ function MemoryCanvas({ memory, diff }: { memory: MemorySnapshot | null; diff: S
   useEffect(() => {
     if (!memory) {
       initialViewportFitDone.current = false
+      pinned.current.clear()
+      stackOffset.current = { x: 0, y: 0 }
     }
 
     setRenderedNodes((current) => {
@@ -55,16 +65,37 @@ function MemoryCanvas({ memory, diff }: { memory: MemorySnapshot | null; diff: S
 
           return { ...node, measured: existing?.measured }
         }),
+        pinned.current,
+        stackOffset.current,
       )
     })
   }, [baseNodes, memory])
 
+  const onNodeDragStart: OnNodeDrag<MemoryNode> = useCallback((_, node) => {
+    stackDrag.current =
+      columnOf(node) === "stack" ? { offset: stackOffset.current, position: node.position } : null
+  }, [])
+
   const onNodesChange = useCallback((changes: NodeChange<MemoryNode>[]) => {
-    const nonPositionChanges = changes.filter((change) => change.type !== "position")
+    changes.forEach((change) => {
+      if (change.type !== "position" || !change.position) return
 
-    if (!nonPositionChanges.length) return
+      const drag = stackDrag.current
 
-    setRenderedNodes((current) => stackColumns(applyNodeChanges(nonPositionChanges, current)))
+      if (!drag) {
+        pinned.current.set(change.id, change.position)
+        return
+      }
+
+      stackOffset.current = {
+        x: drag.offset.x + change.position.x - drag.position.x,
+        y: drag.offset.y + change.position.y - drag.position.y,
+      }
+    })
+
+    setRenderedNodes((current) =>
+      stackColumns(applyNodeChanges(changes, current), pinned.current, stackOffset.current),
+    )
   }, [])
 
   const centerView = useCallback(() => {
@@ -103,6 +134,7 @@ function MemoryCanvas({ memory, diff }: { memory: MemorySnapshot | null; diff: S
           nodeTypes={NODE_TYPES}
           edgeTypes={EDGE_TYPES}
           onNodesChange={onNodesChange}
+          onNodeDragStart={onNodeDragStart}
           onInit={(instance) => (flow.current = instance)}
           fitView
           fitViewOptions={{ padding: 0.2, maxZoom: 1 }}
@@ -110,6 +142,8 @@ function MemoryCanvas({ memory, diff }: { memory: MemorySnapshot | null; diff: S
           maxZoom={1.5}
           nodesDraggable={false}
           nodesConnectable={false}
+          // no selecionado anda com as setas, que aqui navegam entre passos
+          elementsSelectable={false}
           panActivationKeyCode={null}
         >
           <Background

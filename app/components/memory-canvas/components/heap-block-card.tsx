@@ -1,4 +1,5 @@
 import type { Node, NodeProps } from "@xyflow/react"
+import { GripVertical } from "lucide-react"
 import type { HeapBlock } from "~/lib/protocol"
 import { cn } from "~/lib/utils"
 import Variable from "./variable/variable"
@@ -18,10 +19,14 @@ function HeapBlockCard({ data }: NodeProps<HeapNode>) {
   return (
     <CanvasCard
       className={cn(
-        "relative w-75 rounded-lg border bg-card shadow-sm px-3 py-2",
+        "group relative w-75 rounded-lg border bg-card py-2 pr-3 pl-6 shadow-sm",
         freed ? "border-dashed opacity-60" : "border-memory-heap/25",
       )}
     >
+      <GripVertical
+        aria-hidden="true"
+        className="absolute top-2.5 left-1.5 size-3.5 text-muted-foreground/40 transition-colors group-hover:text-muted-foreground"
+      />
       {addr && <TargetHandles address={addr} />}
       {!freed && block.content && (
         <Variable variable={block.content} showName={false} />

@@ -1,4 +1,4 @@
-import { MarkerType, type Edge } from "@xyflow/react"
+import { MarkerType, type Edge, type XYPosition } from "@xyflow/react"
 import type { HeapBlock, MemorySnapshot, Variable } from "~/lib/protocol"
 import { handleId, parseAddress } from "./address"
 import type { FrameNode } from "./components/frame-card"
@@ -49,12 +49,14 @@ export function buildNodes(memory: MemorySnapshot | null): MemoryNode[] {
             id: "lane-static",
             type: "lane",
             position: { x: COLUMNS.stack.x, y: 0 },
+            draggable: true,
             data: { title: "Estática", tone: "static", hint: `${statics.length} variáveis` },
           } satisfies LaneNode,
           {
             id: "static",
             type: "static",
             position: { x: COLUMNS.stack.x, y: 0 },
+            draggable: true,
             data: { variables: statics },
           } satisfies StaticNode,
         ]
@@ -63,6 +65,7 @@ export function buildNodes(memory: MemorySnapshot | null): MemoryNode[] {
       id: "lane-stack",
       type: "lane",
       position: { x: COLUMNS.stack.x, y: 0 },
+      draggable: true,
       data: {
         title: "Stack",
         tone: "stack",
@@ -83,12 +86,14 @@ export function buildNodes(memory: MemorySnapshot | null): MemoryNode[] {
       id: `frame-${i}`,
       type: "frame",
       position: { x: COLUMNS.stack.x, y: 0 },
+      draggable: true,
       data: { frame, active: i === 0 },
     })),
     ...heap.map((block, i): HeapNode => ({
       id: block.id,
       type: "heap",
       position: { x: COLUMNS.heap.x, y: 0 },
+      draggable: true,
       data: { block, index: i, maxSize },
     })),
   ]
@@ -96,14 +101,24 @@ export function buildNodes(memory: MemorySnapshot | null): MemoryNode[] {
   return stackColumns(nodes)
 }
 
-// empilha cada coluna usando a altura ja medida pelo react flow.
-// devolve o mesmo objeto quando a posicao nao muda pra nao re-renderizar o no
-export function stackColumns(nodes: MemoryNode[]): MemoryNode[] {
+export function columnOf(node: MemoryNode): Column {
+  return node.type === "heap" || node.id === "lane-heap" ? "heap" : "stack"
+}
+
+export function stackColumns(
+  nodes: MemoryNode[],
+  pinned: ReadonlyMap<string, XYPosition> = new Map(),
+  stackOffset: XYPosition = { x: 0, y: 0 },
+): MemoryNode[] {
   const bottom = { stack: 0, heap: 0 }
 
   return nodes.map((node) => {
-    // buildNodes ja coloca cada no no x da sua coluna, aqui so muda o y
-    const column = node.position.x === COLUMNS.heap.x ? "heap" : "stack"
+    const position = pinned.get(node.id)
+
+    if (position) return moveTo(node, position)
+
+    const column = columnOf(node)
+    const offset = column === "stack" ? stackOffset : { x: 0, y: 0 }
 
     const isLane = node.type === "lane"
     const y = isLane && bottom[column] ? bottom[column] + SECTION_GAP : bottom[column]
@@ -111,8 +126,14 @@ export function stackColumns(nodes: MemoryNode[]): MemoryNode[] {
     bottom[column] =
       y + (isLane ? LANE_HEIGHT : (node.measured?.height ?? DEFAULT_HEIGHT) + COLUMNS[column].gap)
 
-    return node.position.y === y ? node : { ...node, position: { ...node.position, y } }
+    return moveTo(node, { x: COLUMNS[column].x + offset.x, y: y + offset.y })
   })
+}
+
+function moveTo(node: MemoryNode, position: XYPosition): MemoryNode {
+  return node.position.x === position.x && node.position.y === position.y
+    ? node
+    : { ...node, position }
 }
 
 type TargetAdressMap = Map<string, Target>

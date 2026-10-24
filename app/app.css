@@ -82,8 +82,8 @@
   --syntax-variable: #e6e9ef;
 
   /* memory canvas */
-  --memory: #101216;
-  --memory-dot: #262b34;
+  --memory: #101010;
+  --memory-dot: #48484b;
   --memory-foreground: #e6e9ef;
   --memory-card: #1a1d24;
   --memory-muted: #21252e;
@@ -106,6 +106,7 @@
   --muted-foreground: var(--memory-muted-foreground);
   --border: var(--memory-border);
   --input: var(--memory-border);
+  --xy-background-color: var(--memory);
 }
 
 .monaco-editor .editor-exec-line {

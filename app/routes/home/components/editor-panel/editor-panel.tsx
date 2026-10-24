@@ -80,6 +80,16 @@ int main(void) {
     return EXIT_SUCCESS;
 }
 `
+const STORAGE_KEY = "editor-source"
+
+function savedSource() {
+  try {
+    return localStorage.getItem(STORAGE_KEY) ?? SAMPLE
+  } catch {
+    return SAMPLE
+  }
+}
+
 interface EditorHandle {
   getSource(): string
 }
@@ -149,9 +159,12 @@ const EditorPanel = forwardRef<EditorHandle, Props>(function EditorPanel(
         defaultLanguage="c"
         theme={theme}
         beforeMount={defineTheme}
-        defaultValue={SAMPLE}
+        defaultValue={savedSource()}
         onMount={setInstance}
-        onChange={onChange}
+        onChange={(value) => {
+          localStorage.setItem(STORAGE_KEY, value ?? "")
+          onChange()
+        }}
         options={{ readOnly, ...DEFAULT_OPTIONS }}
       />
       <ConsoleWorkspace entries={[] } >

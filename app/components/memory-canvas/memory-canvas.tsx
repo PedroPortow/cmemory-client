@@ -148,8 +148,8 @@ function MemoryCanvas({ memory, diff }: { memory: MemorySnapshot | null; diff: S
         >
           <Background
             variant={BackgroundVariant.Dots}
-            gap={18}
-            size={1}
+            gap={24}
+            size={1.5}
             color="var(--memory-dot)"
           />
           <FlowPanel position="top-right">

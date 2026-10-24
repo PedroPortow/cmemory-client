@@ -12,8 +12,12 @@ function PointerDot({ id, position }: { id: string; position: Position }) {
       type="source"
       id={id}
       position={position}
-      className={stroke ? "size-2! min-h-0! min-w-0! border-0!" : HIDDEN}
-      style={stroke ? { background: stroke } : undefined}
+      className={stroke ? "size-2.5! min-h-0! min-w-0! border-[1.5px]!" : HIDDEN}
+      style={
+        stroke
+          ? { background: "var(--memory-card)", borderColor: stroke }
+          : undefined
+      }
     />
   )
 }

@@ -14,7 +14,6 @@ interface VariableProps {
   tag?: string
   showName?: boolean
   className?: string
-
 }
 
 function Variable({ variable, tag, showName = true, className }: VariableProps) {
@@ -34,14 +33,15 @@ function Variable({ variable, tag, showName = true, className }: VariableProps) 
         {showName && (
           <span className="shrink-0 font-mono text-[13px] font-medium">{variable.name}</span>
         )}
+
+        <span className="truncate font-mono text-[11px] text-muted-foreground">
+          {variable.type}
+        </span>
         {tag && (
           <span className="shrink-0 rounded bg-muted px-1 font-mono text-[9px] text-muted-foreground">
             {tag}
           </span>
         )}
-        <span className="truncate font-mono text-[11px] text-muted-foreground">
-          {variable.type}
-        </span>
         {/*<span>
           {block.size} B
         </span>*/}

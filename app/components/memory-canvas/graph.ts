@@ -82,13 +82,15 @@ export function buildNodes(memory: MemorySnapshot | null): MemoryNode[] {
         hint: heap.length ? `${heap.length} blocos` : "sem alocações",
       },
     },
-    ...frames.map((frame, i): FrameNode => ({
-      id: `frame-${i}`,
-      type: "frame",
-      position: { x: COLUMNS.stack.x, y: 0 },
-      draggable: true,
-      data: { frame, active: i === 0 },
-    })),
+    ...frames
+      .map((frame, i): FrameNode => ({
+        id: `frame-${i}`,
+        type: "frame",
+        position: { x: COLUMNS.stack.x, y: 0 },
+        draggable: true,
+        data: { frame, active: i === 0 },
+      }))
+      .reverse(),
     ...heap.map((block, i): HeapNode => ({
       id: block.id,
       type: "heap",
@@ -139,13 +141,14 @@ function moveTo(node: MemoryNode, position: XYPosition): MemoryNode {
 type TargetAdressMap = Map<string, Target>
 
 // uma seta por ponteiro: acha o alvo pelo endereço, sen  o bloco do heap que contém
-export function buildEdges(memory: MemorySnapshot | null): Edge[] {
+export function buildEdges(memory: MemorySnapshot | null, diff: Set<string>): Edge[] {
   const { targets, pointers } = indexMemory(memory)
+  const changed = new Set([...diff].map(parseAddress))
 
   return pointers.flatMap((pointer) => {
     const target = targets.get(pointer.value)
 
-    return target ? [buildEdge(pointer, target)] : []
+    return target ? [buildEdge(pointer, target, changed.has(pointer.address))] : []
   })
 }
 
@@ -163,7 +166,15 @@ function indexMemory(memory: MemorySnapshot | null): {
     }
   }
 
-  const findPointersAndTargets = ({ variable, node, column }: { variable: Variable; node: string; column: Column }) => {
+  const findPointersAndTargets = ({
+    variable,
+    node,
+    column,
+  }: {
+    variable: Variable
+    node: string
+    column: Column
+  }) => {
     const address = parseAddress(variable.address)
     const value = parseAddress(variable.value)
 
@@ -177,12 +188,16 @@ function indexMemory(memory: MemorySnapshot | null): {
   }
 
   // estatica fica na coluna da stack por enquanto
-  memory?.statics?.forEach((variable) => findPointersAndTargets({ variable, node: "static", column: "stack" }))
+  memory?.statics?.forEach((variable) =>
+    findPointersAndTargets({ variable, node: "static", column: "stack" }),
+  )
 
   memory?.frames?.forEach((frame, i) => {
     const variables = [...(frame.args ?? []), ...(frame.locals ?? [])]
 
-    variables.forEach((variable) => findPointersAndTargets({ variable, node: `frame-${i}`, column: "stack" }))
+    variables.forEach((variable) =>
+      findPointersAndTargets({ variable, node: `frame-${i}`, column: "stack" }),
+    )
   })
 
   const heap = memory?.heap ?? []
@@ -191,9 +206,10 @@ function indexMemory(memory: MemorySnapshot | null): {
     .filter((block) => !isFreed(block))
     .forEach((block) => {
       addTarget(parseAddress(block.address), block.id, "heap") // proprio bloco pode ser um target (por enqunanto pelo menos)
-                                                               // TODO: revisar isso
+      // TODO: revisar isso
 
-      if (block.content) findPointersAndTargets({ variable: block.content, node: block.id, column: "heap" })
+      if (block.content)
+        findPointersAndTargets({ variable: block.content, node: block.id, column: "heap" })
     })
 
   heap
@@ -207,7 +223,7 @@ function isFreed(block: HeapBlock): boolean {
   return block.status === "freed"
 }
 
-function buildEdge(pointer: Pointer, target: Target): Edge {
+function buildEdge(pointer: Pointer, target: Target, animated: boolean): Edge {
   const isSameColumn = pointer.column === target.column
 
   const side = (column: Column) => (column === "heap" && !isSameColumn ? "left" : "right")
@@ -221,7 +237,7 @@ function buildEdge(pointer: Pointer, target: Target): Edge {
     targetHandle: handleId(pointer.value, side(target.column)),
     type: isSameColumn ? "bow" : "default",
     markerEnd: { type: MarkerType.ArrowClosed, color: stroke },
-    animated: true,
+    animated,
     style: { stroke, strokeWidth: 1.5 },
   }
 }

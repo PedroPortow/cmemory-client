@@ -27,10 +27,12 @@ function HeapBlockCard({ data }: NodeProps<HeapNode>) {
         aria-hidden="true"
         className="absolute top-2.5 left-1.5 size-3.5 text-muted-foreground/40 transition-colors group-hover:text-muted-foreground"
       />
-      {addr && <TargetHandles address={addr} />}
-      {!freed && block.content && (
-        <Variable variable={block.content} showName={false} />
-        )}
+      {addr && (
+        <div className="absolute inset-x-0 top-0 h-8 max-h-full">
+          <TargetHandles address={addr} />
+        </div>
+      )}
+      {!freed && block.content && <Variable variable={block.content} showName={false} />}
     </CanvasCard>
   )
 }

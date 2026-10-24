@@ -45,7 +45,7 @@ function MemoryCanvas({ memory, diff }: { memory: MemorySnapshot | null; diff: S
   const stackDrag = useRef<{ offset: XYPosition; position: XYPosition } | null>(null)
 
   const baseNodes = useMemo(() => buildNodes(memory), [memory])
-  const edges = useMemo(() => buildEdges(memory), [memory])
+  const edges = useMemo(() => buildEdges(memory, diff), [memory, diff])
 
   const [renderedNodes, setRenderedNodes] = useState<MemoryNode[]>(baseNodes)
 

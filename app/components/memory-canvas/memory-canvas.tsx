@@ -19,8 +19,8 @@ import { Panel } from "~/components/ui/panel"
 import type { MemorySnapshot } from "~/lib/protocol"
 import { HeapBlockCard } from "./components/heap-block-card"
 import { LaneLabel } from "./components/lane-label"
-import { buildEdges, buildNodes, columnOf, stackColumns, type MemoryNode } from "./graph"
-import { DiffContext } from "./diff-context"
+import { buildEdges, buildNodes, columnOf, findArrows, layout, type MemoryNode } from "./graph"
+import { DiffContext } from "./contexts/diff-context"
 import { FrameCard } from "./components/frame-card"
 import { BowEdge } from "./components/bow-edge"
 import { StaticCard } from "./components/static-card"
@@ -45,9 +45,14 @@ function MemoryCanvas({ memory, diff }: { memory: MemorySnapshot | null; diff: S
   const stackDrag = useRef<{ offset: XYPosition; position: XYPosition } | null>(null)
 
   const baseNodes = useMemo(() => buildNodes(memory), [memory])
-  const edges = useMemo(() => buildEdges(memory, diff), [memory, diff])
+  const arrows = useMemo(() => findArrows(memory), [memory])
 
   const [renderedNodes, setRenderedNodes] = useState<MemoryNode[]>(baseNodes)
+
+  const edges = useMemo(
+    () => buildEdges(arrows, diff, renderedNodes),
+    [arrows, diff, renderedNodes],
+  )
 
   useEffect(() => {
     if (!memory) {
@@ -59,44 +64,48 @@ function MemoryCanvas({ memory, diff }: { memory: MemorySnapshot | null; diff: S
     setRenderedNodes((current) => {
       const previous = new Map(current.map((node) => [node.id, node]))
 
-      return stackColumns(
+      return layout(
         baseNodes.map((node) => {
           const existing = previous.get(node.id)
 
           return { ...node, measured: existing?.measured }
         }),
+        arrows,
         pinned.current,
         stackOffset.current,
       )
     })
-  }, [baseNodes, memory])
+  }, [baseNodes, arrows, memory])
 
   const onNodeDragStart: OnNodeDrag<MemoryNode> = useCallback((_, node) => {
     stackDrag.current =
       columnOf(node) === "stack" ? { offset: stackOffset.current, position: node.position } : null
   }, [])
 
-  const onNodesChange = useCallback((changes: NodeChange<MemoryNode>[]) => {
-    changes.forEach((change) => {
-      if (change.type !== "position" || !change.position) return
+  const onNodesChange = useCallback(
+    (changes: NodeChange<MemoryNode>[]) => {
+      changes.forEach((change) => {
+        if (change.type !== "position" || !change.position) return
 
-      const drag = stackDrag.current
+        const drag = stackDrag.current
 
-      if (!drag) {
-        pinned.current.set(change.id, change.position)
-        return
-      }
+        if (!drag) {
+          pinned.current.set(change.id, change.position)
+          return
+        }
 
-      stackOffset.current = {
-        x: drag.offset.x + change.position.x - drag.position.x,
-        y: drag.offset.y + change.position.y - drag.position.y,
-      }
-    })
+        stackOffset.current = {
+          x: drag.offset.x + change.position.x - drag.position.x,
+          y: drag.offset.y + change.position.y - drag.position.y,
+        }
+      })
 
-    setRenderedNodes((current) =>
-      stackColumns(applyNodeChanges(changes, current), pinned.current, stackOffset.current),
-    )
-  }, [])
+      setRenderedNodes((current) =>
+        layout(applyNodeChanges(changes, current), arrows, pinned.current, stackOffset.current),
+      )
+    },
+    [arrows],
+  )
 
   const centerView = useCallback(() => {
     flow.current?.fitView({ padding: 0.18, duration: 250, maxZoom: 1 })

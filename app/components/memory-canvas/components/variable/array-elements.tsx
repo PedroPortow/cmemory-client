@@ -2,7 +2,7 @@ import { use } from "react"
 import type { Variable as Var } from "~/lib/protocol"
 import { cn } from "~/lib/utils"
 import { parseAddress } from "../../address"
-import { DiffContext } from "../../diff-context"
+import { DiffContext } from "../../contexts/diff-context"
 import { TargetHandles } from "./target-handles"
 import StructFields from "./struct-fields"
 

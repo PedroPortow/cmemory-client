@@ -3,36 +3,59 @@ import { GripVertical } from "lucide-react"
 import type { HeapBlock } from "~/lib/protocol"
 import { cn } from "~/lib/utils"
 import Variable from "./variable/variable"
+import { ArrayElements } from "./variable/array-elements"
 import { TargetHandles } from "./variable/target-handles"
+import { VariableList } from "./variables-list"
 import CanvasCard from "./canvas-card"
 import { parseAddress } from "../address"
 
-export type HeapNode = Node<{ block: HeapBlock; index: number; maxSize: number }, "heap">
-
-const a = "repeating-linear-gradient(45deg, transparent 0 5px, var(--border) 5px 6px)"
+export type HeapNode = Node<{ block: HeapBlock }, "heap">
 
 function HeapBlockCard({ data }: NodeProps<HeapNode>) {
   const { block } = data
+  const content = block.content
   const freed = block.status === "freed"
+
   const addr = parseAddress(block.address)
 
   return (
     <CanvasCard
-      className={cn(
-        "group relative w-75 rounded-lg border bg-card py-2 pr-3 pl-6 shadow-sm",
-        freed ? "border-dashed opacity-60" : "border-memory-heap/25",
-      )}
+      className={cn("group", freed ? "border-dashed opacity-60" : "border-memory-heap/40")}
     >
-      <GripVertical
-        aria-hidden="true"
-        className="absolute top-2.5 left-1.5 size-3.5 text-muted-foreground/40 transition-colors group-hover:text-muted-foreground"
-      />
-      {addr && (
-        <div className="absolute inset-x-0 top-0 h-8 max-h-full">
-          <TargetHandles address={addr} />
+      <div
+        className={cn(
+          "relative flex items-baseline gap-2 border-b border-border/60 px-2.5 py-2",
+          !freed && "bg-memory-heap/8",
+        )}
+      >
+        {addr && <TargetHandles address={addr} />}
+        <GripVertical
+          aria-hidden="true"
+          className="size-3.5 shrink-0 self-center text-muted-foreground/40 transition-colors group-hover:text-muted-foreground"
+        />
+        <span className="truncate font-mono text-[13px] font-semibold">{content?.type}</span>
+        <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{block.size} b</span>
+        {freed && (
+          <span className="shrink-0 rounded bg-memory-freed/15 px-1 font-mono text-[10px] text-memory-freed">
+            liberado
+          </span>
+        )}
+        <span className="ml-auto shrink-0 font-mono text-[10px] text-muted-foreground/60">
+          {block.address}
+        </span>
+      </div>
+      {content?.kind === "struct" ? (
+        <VariableList
+          variables={(content.fields ?? []).map((variable) => ({ variable }))}
+          className="rounded-b-lg"
+        />
+      ) : content?.kind === "array" ? (
+        <div className="px-3 py-2">
+          <ArrayElements elements={content.fields ?? []} />
         </div>
+      ) : (
+        content && <Variable variable={content} showName={false} className="px-3 py-2" />
       )}
-      {!freed && block.content && <Variable variable={block.content} showName={false} />}
     </CanvasCard>
   )
 }

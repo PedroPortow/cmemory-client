@@ -1,3 +1,4 @@
+import dagre from "@dagrejs/dagre"
 import { MarkerType, type Edge, type XYPosition } from "@xyflow/react"
 import type { HeapBlock, MemorySnapshot, Variable } from "~/lib/protocol"
 import { handleId, parseAddress } from "./address"
@@ -30,6 +31,9 @@ const COLUMNS = {
   heap: { x: 440, gap: 24 },
 }
 
+const CARD_WIDTH = 320
+const SAME_COLUMN = CARD_WIDTH / 2 // distancia entre nos abaixo da qual a seta vira arco
+
 const LANE_HEIGHT = 44 // titulo da lane ate o primeiro card
 const SECTION_GAP = 32 // entre a regiao estatica e a stack
 const DEFAULT_HEIGHT = 120 // antes do react flow medir o no
@@ -39,10 +43,7 @@ export function buildNodes(memory: MemorySnapshot | null): MemoryNode[] {
   const statics = memory?.statics ?? []
   const heap = memory?.heap ?? []
 
-  const maxSize = Math.max(0, ...heap.map((block) => block.size))
-
-  // y real vem do stackColumns
-  const nodes: MemoryNode[] = [
+  return [
     ...(statics.length
       ? [
           {
@@ -91,45 +92,83 @@ export function buildNodes(memory: MemorySnapshot | null): MemoryNode[] {
         data: { frame, active: i === 0 },
       }))
       .reverse(),
-    ...heap.map((block, i): HeapNode => ({
+    ...heap.map((block): HeapNode => ({
       id: block.id,
       type: "heap",
       position: { x: COLUMNS.heap.x, y: 0 },
       draggable: true,
-      data: { block, index: i, maxSize },
+      data: { block },
     })),
   ]
-
-  return stackColumns(nodes)
 }
 
 export function columnOf(node: MemoryNode): Column {
   return node.type === "heap" || node.id === "lane-heap" ? "heap" : "stack"
 }
 
-export function stackColumns(
+// stack empilhada na mao (ordem dos frames importa), heap pelo dagre
+export function layout(
   nodes: MemoryNode[],
-  pinned: ReadonlyMap<string, XYPosition> = new Map(),
-  stackOffset: XYPosition = { x: 0, y: 0 },
+  arrows: Arrow[],
+  pinned: ReadonlyMap<string, XYPosition>,
+  stackOffset: XYPosition,
 ): MemoryNode[] {
-  const bottom = { stack: 0, heap: 0 }
+  const heap = layoutHeap(nodes, arrows)
+  let bottom = 0
 
   return nodes.map((node) => {
-    const position = pinned.get(node.id)
+    const position = pinned.get(node.id) ?? heap.get(node.id)
 
     if (position) return moveTo(node, position)
-
-    const column = columnOf(node)
-    const offset = column === "stack" ? stackOffset : { x: 0, y: 0 }
+    if (columnOf(node) === "heap") return node
 
     const isLane = node.type === "lane"
-    const y = isLane && bottom[column] ? bottom[column] + SECTION_GAP : bottom[column]
+    const y = isLane && bottom ? bottom + SECTION_GAP : bottom
 
-    bottom[column] =
-      y + (isLane ? LANE_HEIGHT : (node.measured?.height ?? DEFAULT_HEIGHT) + COLUMNS[column].gap)
+    bottom =
+      y + (isLane ? LANE_HEIGHT : (node.measured?.height ?? DEFAULT_HEIGHT) + COLUMNS.stack.gap)
 
-    return moveTo(node, { x: COLUMNS[column].x + offset.x, y: y + offset.y })
+    return moveTo(node, { x: COLUMNS.stack.x + stackOffset.x, y: y + stackOffset.y })
   })
+}
+
+// https://github.com/xyflow/xyflow/blob/main/examples/react/src/examples/Layouting/index.tsx
+// dagre recebe nos com tamanho e as setas heap -> heap, devolve posicoes em camadas da esquerda pra direita
+function layoutHeap(nodes: MemoryNode[], arrows: Arrow[]): Map<string, XYPosition> {
+  const graph = new dagre.graphlib.Graph()
+
+  graph.setDefaultEdgeLabel(() => ({}))
+  graph.setGraph({
+    rankdir: "LR",
+    align: "UL",
+    nodesep: COLUMNS.heap.gap,
+    ranksep: 120,
+    marginx: COLUMNS.heap.x,
+    marginy: LANE_HEIGHT,
+  })
+
+  nodes
+    .filter((node) => node.type === "heap")
+    .forEach((node) =>
+      graph.setNode(node.id, {
+        width: CARD_WIDTH,
+        height: node.measured?.height ?? DEFAULT_HEIGHT,
+      }),
+    )
+
+  arrows
+    .filter(({ pointer, target }) => pointer.column === "heap" && target.column === "heap")
+    .forEach(({ pointer, target }) => graph.setEdge(pointer.node, target.node))
+
+  dagre.layout(graph)
+
+  return new Map(
+    graph.nodes().map((id) => {
+      const { x, y, width, height } = graph.node(id)
+
+      return [id, { x: x - width / 2, y: y - height / 2 }]
+    }),
+  )
 }
 
 function moveTo(node: MemoryNode, position: XYPosition): MemoryNode {
@@ -138,26 +177,28 @@ function moveTo(node: MemoryNode, position: XYPosition): MemoryNode {
     : { ...node, position }
 }
 
-type TargetAdressMap = Map<string, Target>
+export interface Arrow {
+  pointer: Pointer
+  target: Target
+}
 
-// uma seta por ponteiro: acha o alvo pelo endereço, sen  o bloco do heap que contém
-export function buildEdges(memory: MemorySnapshot | null, diff: Set<string>): Edge[] {
-  const { targets, pointers } = indexMemory(memory)
+// o lado de cada ponta sai da posição atual dos nós, então segue o arraste
+// (os nos tem a mesma largura, entao basta comparar o x do canto)
+export function buildEdges(arrows: Arrow[], diff: Set<string>, nodes: MemoryNode[]): Edge[] {
   const changed = new Set([...diff].map(parseAddress))
+  const x = new Map(nodes.map((node) => [node.id, node.position.x]))
 
-  return pointers.flatMap((pointer) => {
-    const target = targets.get(pointer.value)
+  return arrows.map(({ pointer, target }) => {
+    const dx = (x.get(target.node) ?? 0) - (x.get(pointer.node) ?? 0)
 
-    return target ? [buildEdge(pointer, target, changed.has(pointer.address))] : []
+    return buildEdge(pointer, target, dx, changed.has(pointer.address))
   })
 }
 
-// percorre a memória juntando os ponteiros e os alvos (endereço -> onde a seta chega).
-function indexMemory(memory: MemorySnapshot | null): {
-  targets: TargetAdressMap
-  pointers: Pointer[]
-} {
-  const targets: TargetAdressMap = new Map()
+// uma seta por ponteiro: percorre a memória juntando ponteiros e alvos (endereço -> onde a seta chega)
+// e liga cada ponteiro ao alvo pelo endereço, senão ao bloco do heap que contém.
+export function findArrows(memory: MemorySnapshot | null): Arrow[] {
+  const targets = new Map<string, Target>()
   const pointers: Pointer[] = []
 
   const addTarget = (address: string | null, node: string, column: Column, freed = false) => {
@@ -216,28 +257,33 @@ function indexMemory(memory: MemorySnapshot | null): {
     .filter(isFreed)
     .forEach((block) => addTarget(parseAddress(block.address), block.id, "heap", true))
 
-  return { targets, pointers }
+  return pointers.flatMap((pointer) => {
+    const target = targets.get(pointer.value)
+
+    return target ? [{ pointer, target }] : []
+  })
 }
 
 function isFreed(block: HeapBlock): boolean {
   return block.status === "freed"
 }
 
-function buildEdge(pointer: Pointer, target: Target, animated: boolean): Edge {
-  const isSameColumn = pointer.column === target.column
-
-  const side = (column: Column) => (column === "heap" && !isSameColumn ? "left" : "right")
+// dx = x destino - x origem (dif horizontal de posicao inicio e fim da seta)
+function buildEdge(pointer: Pointer, target: Target, dx: number, animated: boolean): Edge {
+  const isSameColumn = Math.abs(dx) < SAME_COLUMN
+  const from = isSameColumn || dx > 0 ? "right" : "left"
+  const to = !isSameColumn && dx > 0 ? "left" : "right"
   const stroke = target.freed ? "var(--memory-freed)" : `var(--memory-${pointer.column})`
 
   return {
     id: `${pointer.address}->${pointer.value}`,
     source: pointer.node,
-    sourceHandle: handleId(pointer.address, side(pointer.column)),
+    sourceHandle: handleId(pointer.address, from),
     target: target.node,
-    targetHandle: handleId(pointer.value, side(target.column)),
+    targetHandle: handleId(pointer.value, to),
     type: isSameColumn ? "bow" : "default",
-    markerEnd: { type: MarkerType.ArrowClosed, color: stroke },
+    markerEnd: { type: MarkerType.ArrowClosed, color: stroke, width: 14, height: 14 },
     animated,
-    style: { stroke, strokeWidth: 1.5 },
+    style: { stroke, strokeWidth: 1.5, strokeDasharray: target.freed ? "4 3" : undefined },
   }
 }

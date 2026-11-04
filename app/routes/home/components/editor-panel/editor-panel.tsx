@@ -1,9 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useState } from "react"
 import Editor from "@monaco-editor/react"
 import type { editor } from "monaco-editor"
-import { Panel } from "~/components/ui/panel"
 import { useEditorTheme } from "./hooks/useEditorTheme"
-import { ConsoleWorkspace } from "../console-workspace"
 
 const SAMPLE = `#include <stdio.h>
 #include <stdlib.h>
@@ -153,9 +151,8 @@ const EditorPanel = forwardRef<EditorHandle, Props>(function EditorPanel(
   )
 
   return (
-    <Panel className="h-full">
+    <div className="min-h-0 flex-1">
       <Editor
-        height="80%"
         defaultLanguage="c"
         theme={theme}
         beforeMount={defineTheme}
@@ -167,10 +164,7 @@ const EditorPanel = forwardRef<EditorHandle, Props>(function EditorPanel(
         }}
         options={{ readOnly, ...DEFAULT_OPTIONS }}
       />
-      <ConsoleWorkspace entries={[] } >
-        oi
-      </ConsoleWorkspace>
-    </Panel>
+    </div>
   )
 })
 

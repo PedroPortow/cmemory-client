@@ -35,7 +35,7 @@ function ArrayElements({ elements }: { elements: Var[] }) {
           <div
             key={index}
             className={cn(
-              "relative bg-secondary border border-grey/60 px-1 py-2 rounded-sm text",
+              "relative border border-grey/60 px-1 py-2 rounded-sm text",
               changed.has(elements[index].address) && "bg-memory-changed/20",
             )}
           >

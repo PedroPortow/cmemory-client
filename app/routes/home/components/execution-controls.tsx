@@ -37,7 +37,7 @@ function ExecutionControls({ session, onExecute }: ExecutionControlsProps) {
   }, [seek, index, last])
 
   return (
-    <header className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 px-2">
+    <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-2 py-2">
       {state.loading ? (
         <>
           <Button size="sm" disabled>

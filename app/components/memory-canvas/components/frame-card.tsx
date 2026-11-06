@@ -36,7 +36,9 @@ export function FrameCard({ id, data }: NodeProps<FrameNode>) {
         {active && (
           <span className="size-1.5 shrink-0 translate-y-px rounded-full bg-memory-stack" />
         )}
-        <span className="shrink-0 font-mono text-[13px] font-semibold">{frame.function}</span>
+        <span title={frame.function} className="truncate font-mono text-[13px] font-semibold">
+          {frame.function}
+        </span>
         <span className="truncate font-mono text-[11px] text-muted-foreground">({signature})</span>
         {/*{active && (
           <span className="ml-auto shrink-0 rounded bg-memory-stack/10 px-1.5 py-0.5 text-[10px] font-medium text-memory-stack">

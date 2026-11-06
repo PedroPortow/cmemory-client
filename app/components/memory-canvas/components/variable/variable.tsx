@@ -23,7 +23,15 @@ function Variable({ variable, tag, showName = true, className }: VariableProps) 
 
   const isDangling = isPointer && !parseAddress(variable.value) // verificar isso
 
+  const isArray = variable.kind === "array"
+
+  const isString = isArray && variable.type.includes("char")
+
+  // const isEmptyString = isString && variable.value === '""'
+
   const changed = use(DiffContext).has(variable.address) && "bg-memory-changed/20"
+
+  console.log(variable)
 
   return (
     <div className={cn("relative min-w-0", className)}>
@@ -31,7 +39,9 @@ function Variable({ variable, tag, showName = true, className }: VariableProps) 
 
       <div className="flex min-w-0 items-baseline gap-2">
         {showName && (
-          <span className="shrink-0 font-mono text-[13px] font-medium">{variable.name}</span>
+          <span title={variable.name} className="truncate font-mono text-[13px] font-medium">
+            {variable.name}
+          </span>
         )}
 
         <span className="truncate font-mono text-[11px] text-muted-foreground">
@@ -42,12 +52,19 @@ function Variable({ variable, tag, showName = true, className }: VariableProps) 
             {tag}
           </span>
         )}
-        {/*<span>
-          {block.size} B
-        </span>*/}
-        <span className="ml-auto shrink-0 font-mono text-[10px] text-muted-foreground/60">
+
+        {variable.kind === "struct" || !isString ? null : (
+          <span
+            title={variable.value}
+            className={cn("block ml-auto truncate rounded font-mono text-[13px]", changed)}
+          >
+            {variable.value}
+          </span>
+        )}
+
+        {/*<span className="ml-auto shrink-0 font-mono text-[10px] text-muted-foreground/60">
           {variable.address}
-        </span>
+        </span>*/}
         {isPointer && address && (
           <>
             <PointerDot id={handleId(address, "left")} position={Position.Left} />
@@ -57,6 +74,11 @@ function Variable({ variable, tag, showName = true, className }: VariableProps) 
       </div>
       <div className="mt-1 min-w-0">
         {variable.kind === "struct" ? (
+          <StructFields fields={variable.fields ?? []} />
+        ) : variable.kind === "array" ? (
+          <ArrayElements elements={variable.fields ?? []} />
+        ) : null}
+        {/*{variable.kind === "struct" ? (
           <StructFields fields={variable.fields ?? []} />
         ) : variable.kind === "array" ? (
           <ArrayElements elements={variable.fields ?? []} />
@@ -76,7 +98,7 @@ function Variable({ variable, tag, showName = true, className }: VariableProps) 
           >
             {variable.value}
           </span>
-        )}
+        )}*/}
       </div>
     </div>
   )

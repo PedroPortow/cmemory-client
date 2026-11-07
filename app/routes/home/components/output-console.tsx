@@ -1,7 +1,6 @@
 import { useId, type ReactNode } from "react"
-import { ChevronRight, Terminal } from "lucide-react"
+import { Terminal } from "lucide-react"
 import { Panel } from "~/components/ui/panel"
-import { cn } from "~/lib/utils"
 import type { ConsoleEntry } from "~/hooks/use-debug-session/types"
 
 const colors: Record<ConsoleEntry["kind"], string> = {
@@ -24,7 +23,7 @@ export function OutputConsole({
   const contentId = useId()
 
   return (
-    <Panel className="flex h-full min-h-0 flex-col">
+    <Panel className="flex h-full min-h-0 flex-col w-full">
       <button
         type="button"
         onClick={onToggle}
@@ -41,7 +40,7 @@ export function OutputConsole({
       <div
         id={contentId}
         hidden={!open}
-        className="min-h-0 flex-1 overflow-auto border-t sm:grid sm:grid-cols-[minmax(160px,1fr)_2fr]"
+        className={`min-h-0 flex-1 overflow-auto border-t ${input ? "sm:grid sm:grid-cols-[minmax(160px,1fr)_2fr]" : ""}`}
       >
         {input}
         <div className="min-h-0 overflow-auto px-3 py-2 font-mono text-xs">

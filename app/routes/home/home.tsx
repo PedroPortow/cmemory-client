@@ -24,7 +24,7 @@ function Home() {
     <main className="relative h-screen overflow-hidden">
       <MemoryCanvas memory={session.memory} diff={session.diff} inset={inset} />
       <ResizableWorkspace onResize={(width) => (inset.current = width)}>
-        <ConsoleWorkspace entries={[]}>
+        <ConsoleWorkspace entries={session.entries}>
           <Panel className="flex h-full flex-col">
             <ExecutionControls session={session} onExecute={onExecute} />
             <EditorPanel

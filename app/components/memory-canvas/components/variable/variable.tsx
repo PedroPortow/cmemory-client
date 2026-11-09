@@ -1,5 +1,5 @@
 import { use } from "react"
-import { Position } from "@xyflow/react"
+import { Position, useStore } from "@xyflow/react"
 import type { Variable as Var } from "~/lib/protocol"
 import { ArrayElements } from "./array-elements"
 import StructFields from "./struct-fields"
@@ -16,28 +16,48 @@ interface VariableProps {
   className?: string
 }
 
+function shortAddress(addr: string): string {
+  return addr.slice(-4).padStart(4, "0")
+}
+
 function Variable({ variable, tag, showName = true, className }: VariableProps) {
   const address = parseAddress(variable.address)
-
   const isPointer = variable.kind === "pointer"
-
-  const isDangling = isPointer && !parseAddress(variable.value) // verificar isso
-
-  const isArray = variable.kind === "array"
-
-  const isString = isArray && variable.type.includes("char")
-
-  // const isEmptyString = isString && variable.value === '""'
-
+  const target = isPointer ? parseAddress(variable.value) : null
+  const isNull = isPointer && !target
+  const isString = variable.kind === "array" && variable.type.includes("char")
   const changed = use(DiffContext).has(variable.address) && "bg-memory-changed/20"
 
-  console.log(variable)
+  // ponteiro com seta mostra o endereco curto do alvo; sem seta (lixo, fora da memoria vista) mostra o valor cru
+  const linked = useStore(
+    (state) =>
+      !!address &&
+      state.edges.some(
+        (edge) =>
+          edge.sourceHandle === handleId(address, "left") ||
+          edge.sourceHandle === handleId(address, "right"),
+      ),
+  )
+
+  const showValue =
+    variable.kind === "scalar" || variable.kind === "other" || isString || (isPointer && !isNull)
+
+  const value = linked && target ? `${shortAddress(target)}` : variable.value
 
   return (
     <div className={cn("relative min-w-0", className)}>
       {address && <TargetHandles address={address} />}
 
       <div className="flex min-w-0 items-baseline gap-2">
+        {/*{address && (
+          <span
+            title={variable.address}
+            className="shrink-0 font-mono text-[11px] text-muted-foreground/70 tabular-nums"
+          >
+            {shortAddress(address)}
+          </span>
+        )}*/}
+
         {showName && (
           <span title={variable.name} className="truncate font-mono text-[13px] font-medium">
             {variable.name}
@@ -47,24 +67,37 @@ function Variable({ variable, tag, showName = true, className }: VariableProps) 
         <span className="truncate font-mono text-[11px] text-muted-foreground">
           {variable.type}
         </span>
+
         {tag && (
           <span className="shrink-0 rounded bg-muted px-1 font-mono text-[9px] text-muted-foreground">
             {tag}
           </span>
         )}
 
-        {variable.kind === "struct" || !isString ? null : (
+        {showValue && (
           <span
             title={variable.value}
-            className={cn("block ml-auto truncate rounded font-mono text-[13px]", changed)}
+            className={cn(
+              "ml-auto min-w-0 shrink truncate rounded px-1 font-mono text-[13px]",
+              isPointer && "text-xs text-muted-foreground",
+              changed,
+            )}
           >
-            {variable.value}
+            {value}
           </span>
         )}
 
-        {/*<span className="ml-auto shrink-0 font-mono text-[10px] text-muted-foreground/60">
-          {variable.address}
-        </span>*/}
+        {isNull && (
+          <span
+            className={cn(
+              "ml-auto shrink-0 rounded bg-muted px-1 font-mono text-[11px] text-muted-foreground",
+              changed,
+            )}
+          >
+            NULL
+          </span>
+        )}
+
         {isPointer && address && (
           <>
             <PointerDot id={handleId(address, "left")} position={Position.Left} />
@@ -72,34 +105,16 @@ function Variable({ variable, tag, showName = true, className }: VariableProps) 
           </>
         )}
       </div>
-      <div className="mt-1 min-w-0">
-        {variable.kind === "struct" ? (
+
+      {variable.kind === "struct" ? (
+        <div className="mt-1 min-w-0">
           <StructFields fields={variable.fields ?? []} />
-        ) : variable.kind === "array" ? (
+        </div>
+      ) : variable.kind === "array" ? (
+        <div className="mt-1 min-w-0">
           <ArrayElements elements={variable.fields ?? []} />
-        ) : null}
-        {/*{variable.kind === "struct" ? (
-          <StructFields fields={variable.fields ?? []} />
-        ) : variable.kind === "array" ? (
-          <ArrayElements elements={variable.fields ?? []} />
-        ) : isDangling ? (
-          <span
-            className={cn(
-              "inline-block rounded bg-muted px-1 font-mono text-[9px] text-muted-foreground",
-              changed,
-            )}
-          >
-            NULL
-          </span>
-        ) : (
-          <span
-            title={variable.value}
-            className={cn("block truncate rounded font-mono text-[13px]", changed)}
-          >
-            {variable.value}
-          </span>
-        )}*/}
-      </div>
+        </div>
+      ) : null}
     </div>
   )
 }

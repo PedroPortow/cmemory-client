@@ -156,8 +156,10 @@ function layoutHeap(nodes: MemoryNode[], arrows: Arrow[]): Map<string, XYPositio
       }),
     )
 
+  // dagre empilha os filhos na ordem inversa das setas; invertendo, esq fica em cima de dir
   arrows
     .filter(({ pointer, target }) => pointer.column === "heap" && target.column === "heap")
+    .reverse()
     .forEach(({ pointer, target }) => graph.setEdge(pointer.node, target.node))
 
   dagre.layout(graph)

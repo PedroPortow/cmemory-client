@@ -6,76 +6,45 @@ import { useEditorTheme } from "./hooks/useEditorTheme"
 const SAMPLE = `#include <stdio.h>
 #include <stdlib.h>
 
-struct Ponto {
-    int x;
-    int y;
-};
-
 struct No {
     int valor;
     struct No *proximo;
 };
 
-static int global = 100;
+struct No *inserir(struct No *cabeca, int valor) {
+    struct No *novo = malloc(sizeof *novo);
+    novo->valor = valor;
+    novo->proximo = cabeca;
+    return novo;
+}
+
+void imprimir(struct No *cabeca) {
+    for (struct No *atual = cabeca; atual != NULL; atual = atual->proximo) {
+        printf("%d -> ", atual->valor);
+    }
+    printf("NULL\\n");
+}
+
+void liberar(struct No *cabeca) {
+    while (cabeca != NULL) {
+        struct No *proximo = cabeca->proximo;
+        free(cabeca);
+        cabeca = proximo;
+    }
+}
 
 int main(void) {
-    // Stack: dois ponteiros para o mesmo alvo e ponteiro para ponteiro.
-    int valor = 10;
-    int outro = 20;
-    int *p = &valor;
-    int *alias = &valor;
-    int **pp = &p;
+    struct No *lista = NULL;
 
-    // Array: primeiro elemento e elemento do meio.
-    int numeros[3] = {30, 40, 50};
-    int *inicio = &numeros[0];
-    int *meio = &numeros[1];
-
-    // Struct: endereco do conjunto, do primeiro campo e do segundo.
-    struct Ponto ponto = {5, 8};
-    struct Ponto *ponto_ptr = &ponto;
-    int *campo_x = &ponto.x;
-    int *campo_y = &ponto.y;
-    int *estatico = &global;
-    int *nulo = NULL;
-
-    // Heap: dois blocos ligados por um campo ponteiro.
-    struct No *a = malloc(sizeof *a);
-    struct No *b = malloc(sizeof *b);
-    if (a == NULL || b == NULL) {
-        free(a);
-        free(b);
-        return EXIT_FAILURE;
+    for (int i = 1; i <= 4; i++) {
+        lista = inserir(lista, i * 10);
     }
-    a->valor = 70;
-    a->proximo = b;
-    b->valor = 80;
-    b->proximo = NULL;
 
-    // Pare aqui para conferir todos os apontamentos acima.
-    printf("Stack: %d %d %d\\n", *p, *alias, **pp);
-    printf("Array: %d %d\\n", *inicio, *meio);
-    printf("Struct: %d %d %d\\n", ponto_ptr->x, *campo_x, *campo_y);
-    printf("Global: %d; nulo: %d\\n", *estatico, nulo == NULL);
-    printf("Heap: %d -> %d\\n", a->valor, a->proximo->valor);
+    imprimir(lista);
+    liberar(lista);
+    lista = NULL;
 
-    // Avance: p muda de alvo; alias continua em valor; pp continua em p.
-    p = &outro;
-    meio = &numeros[2];
-    *p = 25;
-
-    // Ciclo entre blocos e depois um autoapontamento.
-    b->proximo = a;
-    b->proximo = b;
-
-    // Apos free, b e a->proximo ficam pendentes. Nao os desreferencie.
-    free(b);
-    b = NULL;
-    a->proximo = NULL;
-
-    free(a);
-    a = NULL;
-    return EXIT_SUCCESS;
+    return 0;
 }
 `
 const STORAGE_KEY = "editor-source"

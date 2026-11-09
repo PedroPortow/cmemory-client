@@ -1,10 +1,9 @@
-import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   applyNodeChanges,
   Background,
   BackgroundVariant,
   Controls,
-  getViewportForBounds,
   Panel as FlowPanel,
   ReactFlow,
   type Edge,
@@ -27,6 +26,8 @@ import { StaticCard } from "./components/static-card"
 
 const EDGE_TYPES = { bow: BowEdge }
 
+const FIT_VIEW = { padding: 0.18, minZoom: 0.2, maxZoom: 1, duration: 250 }
+
 const NODE_TYPES = {
   frame: FrameCard,
   heap: HeapBlockCard,
@@ -34,16 +35,7 @@ const NODE_TYPES = {
   static: StaticCard,
 }
 
-function MemoryCanvas({
-  memory,
-  diff,
-  inset,
-}: {
-  memory: MemorySnapshot | null
-  diff: Set<string>
-  // largura coberta pela coluna flutuante na esquerda
-  inset: RefObject<number>
-}) {
+function MemoryCanvas({ memory, diff }: { memory: MemorySnapshot | null; diff: Set<string> }) {
   const flow = useRef<ReactFlowInstance<MemoryNode, Edge> | null>(null)
   const container = useRef<HTMLDivElement>(null)
   // ultimo enquadramento automatico: true = com memoria, false = quadro vazio
@@ -117,23 +109,7 @@ function MemoryCanvas({
     [arrows],
   )
 
-  const centerView = useCallback(() => {
-    const instance = flow.current
-    const box = container.current
-    if (!instance || !box) return
-
-    // enquadra no espaco livre a direita da coluna flutuante
-    const { x, y, zoom } = getViewportForBounds(
-      instance.getNodesBounds(instance.getNodes()),
-      box.clientWidth - inset.current,
-      box.clientHeight,
-      0.2,
-      1,
-      0.18,
-    )
-
-    instance.setViewport({ x: x + inset.current, y, zoom }, { duration: 250 })
-  }, [inset])
+  const centerView = useCallback(() => flow.current?.fitView(FIT_VIEW), [])
 
   useEffect(() => {
     if (fitted.current === !!memory) return
@@ -154,6 +130,17 @@ function MemoryCanvas({
 
     return () => cancelAnimationFrame(frame)
   }, [memory, renderedNodes, baseNodes, centerView])
+
+  // o painel e medido depois do primeiro render, e arrastar o divisor muda a area visivel
+  useEffect(() => {
+    const box = container.current
+    if (!box) return
+
+    const observer = new ResizeObserver(() => flow.current?.fitView({ ...FIT_VIEW, duration: 0 }))
+    observer.observe(box)
+
+    return () => observer.disconnect()
+  }, [])
 
   return (
     <div

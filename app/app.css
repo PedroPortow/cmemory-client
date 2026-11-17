@@ -132,4 +132,11 @@
   .react-flow__edges {
     z-index: 1;
   }
+
+  .react-flow__node {
+    transition: transform 200ms ease-out;
+  }
+  .react-flow__nodes:has(.dragging) .react-flow__node {
+    transition: none;
+  }
 }

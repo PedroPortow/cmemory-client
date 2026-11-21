@@ -54,7 +54,11 @@ function HeapBlockCard({ data }: NodeProps<HeapNode>) {
           <ArrayElements elements={content.fields ?? []} />
         </div>
       ) : (
-        content && <Variable variable={content} showName={false} className="px-3 py-2" />
+        content && (
+          <div className="px-3 py-2">
+            <Variable variable={content} showName={false} />
+          </div>
+        )
       )}
     </CanvasCard>
   )

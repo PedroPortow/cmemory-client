@@ -186,14 +186,14 @@ export interface Arrow {
 
 // o lado de cada ponta sai da posição atual dos nós, então segue o arraste
 // (os nos tem a mesma largura, entao basta comparar o x do canto)
-export function buildEdges(arrows: Arrow[], diff: Set<string>, nodes: MemoryNode[]): Edge[] {
-  const changed = new Set([...diff].map(parseAddress))
-  const x = new Map(nodes.map((node) => [node.id, node.position.x]))
+export function buildEdges(arrows: Arrow[], nodes: MemoryNode[]): Edge[] {
+  const position = new Map(nodes.map((node) => [node.id, node.position]))
+  const at = (node: string) => position.get(node) ?? { x: 0, y: 0 }
 
   return arrows.map(({ pointer, target }) => {
-    const dx = (x.get(target.node) ?? 0) - (x.get(pointer.node) ?? 0)
+    const dx = at(target.node).x - at(pointer.node).x
 
-    return buildEdge(pointer, target, dx, changed.has(pointer.address))
+    return buildEdge(pointer, target, dx)
   })
 }
 
@@ -271,7 +271,7 @@ function isFreed(block: HeapBlock): boolean {
 }
 
 // dx = x destino - x origem (dif horizontal de posicao inicio e fim da seta)
-function buildEdge(pointer: Pointer, target: Target, dx: number, animated: boolean): Edge {
+function buildEdge(pointer: Pointer, target: Target, dx: number): Edge {
   const isSameColumn = Math.abs(dx) < SAME_COLUMN
   const from = isSameColumn || dx > 0 ? "right" : "left"
   const to = !isSameColumn && dx > 0 ? "left" : "right"
@@ -285,7 +285,6 @@ function buildEdge(pointer: Pointer, target: Target, dx: number, animated: boole
     targetHandle: handleId(pointer.value, to),
     type: isSameColumn ? "bow" : "default",
     markerEnd: { type: MarkerType.ArrowClosed, color: stroke, width: 14, height: 14 },
-    animated,
     style: { stroke, strokeWidth: 1.5, strokeDasharray: target.freed ? "4 3" : undefined },
   }
 }

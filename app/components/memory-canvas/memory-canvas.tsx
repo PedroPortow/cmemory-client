@@ -13,20 +13,20 @@ import {
   type XYPosition,
 } from "@xyflow/react"
 import "@xyflow/react/dist/style.css"
-import { Maximize } from "lucide-react"
+import { Hash, Maximize } from "lucide-react"
 import { Button } from "~/components/ui/button"
 import type { MemorySnapshot } from "~/lib/protocol"
 import { HeapBlockCard } from "./components/heap-block-card"
 import { LaneLabel } from "./components/lane-label"
 import { buildEdges, buildNodes, columnOf, findArrows, layout, type MemoryNode } from "./graph"
-import { DiffContext } from "./contexts/diff-context"
+import { AddressContext } from "./contexts/address-context"
 import { FrameCard } from "./components/frame-card"
 import { BowEdge } from "./components/bow-edge"
 import { StaticCard } from "./components/static-card"
 
-const EDGE_TYPES = { bow: BowEdge }
-
 const FIT_VIEW = { padding: 0.18, minZoom: 0.2, maxZoom: 1, duration: 250 }
+
+const EDGE_TYPES = { bow: BowEdge }
 
 const NODE_TYPES = {
   frame: FrameCard,
@@ -35,7 +35,7 @@ const NODE_TYPES = {
   static: StaticCard,
 }
 
-function MemoryCanvas({ memory, diff }: { memory: MemorySnapshot | null; diff: Set<string> }) {
+function MemoryCanvas({ memory }: { memory: MemorySnapshot | null }) {
   const flow = useRef<ReactFlowInstance<MemoryNode, Edge> | null>(null)
   const container = useRef<HTMLDivElement>(null)
   // ultimo enquadramento automatico: true = com memoria, false = quadro vazio
@@ -51,11 +51,9 @@ function MemoryCanvas({ memory, diff }: { memory: MemorySnapshot | null; diff: S
   const arrows = useMemo(() => findArrows(memory), [memory])
 
   const [renderedNodes, setRenderedNodes] = useState<MemoryNode[]>(baseNodes)
+  const [showAddress, setShowAddress] = useState(false)
 
-  const edges = useMemo(
-    () => buildEdges(arrows, diff, renderedNodes),
-    [arrows, diff, renderedNodes],
-  )
+  const edges = useMemo(() => buildEdges(arrows, renderedNodes), [arrows, renderedNodes])
 
   useEffect(() => {
     if (!memory) {
@@ -148,7 +146,7 @@ function MemoryCanvas({ memory, diff }: { memory: MemorySnapshot | null; diff: S
       data-surface="memory"
       className="absolute inset-0 bg-memory text-memory-foreground"
     >
-      <DiffContext value={diff}>
+      <AddressContext value={showAddress}>
         <ReactFlow<MemoryNode, Edge>
           nodes={renderedNodes}
           edges={edges}
@@ -177,18 +175,31 @@ function MemoryCanvas({ memory, diff }: { memory: MemorySnapshot | null; diff: S
           >
             {memory && (
               <>
-                <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono">←</kbd>
-                <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono">→</kbd>
+                <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono">
+                  ←
+                </kbd>
+                <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono">
+                  →
+                </kbd>
                 <span className="mr-2">retroceder/avançar</span>
               </>
             )}
+            <Button
+              variant={showAddress ? "secondary" : "outline"}
+              size="sm"
+              title="mostrar endereços"
+              aria-pressed={showAddress}
+              onClick={() => setShowAddress((show) => !show)}
+            >
+              <Hash aria-hidden="true" />
+            </Button>
             <Button variant="outline" size="sm" onClick={centerView}>
               <Maximize aria-hidden="true" />
             </Button>
           </FlowPanel>
           <Controls position="bottom-right" showInteractive={false} showFitView={false} />
         </ReactFlow>
-      </DiffContext>
+      </AddressContext>
     </div>
   )
 }

@@ -18,7 +18,7 @@ export function FrameCard({ id, data }: NodeProps<FrameNode>) {
   const signature = args.map((a) => `${a.type} ${a.name}`).join(", ")
 
   const variables = [
-    ...args.map((variable) => ({ variable, tag: "arg" })),
+    ...args.map((variable) => ({ variable, tag: "param" })),
     ...locals.map((variable) => ({ variable })),
   ]
 

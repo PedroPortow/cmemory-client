@@ -29,7 +29,6 @@
   --color-memory-heap: var(--memory-heap);
   --color-memory-static: var(--memory-static);
   --color-memory-freed: var(--memory-freed);
-  --color-memory-changed: var(--memory-changed);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -94,7 +93,6 @@
   --memory-heap: #f0a53c;
   --memory-static: #e6e9ef;
   --memory-freed: #ff6b6b;
-  --memory-changed: #f1fa8c;
 }
 
 [data-surface="memory"] {
@@ -139,4 +137,12 @@
   .react-flow__nodes:has(.dragging) .react-flow__node {
     transition: none;
   }
+}
+
+[data-surface="memory"] .react-flow__edge {
+  pointer-events: none;
+}
+
+[data-surface="memory"] .react-flow__edge-interaction {
+  pointer-events: none;
 }

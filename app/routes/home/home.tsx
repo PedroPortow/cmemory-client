@@ -15,14 +15,12 @@ function Home() {
   const onExecute = useCallback(() => {
     if (!editor.current) return
 
-    execute({ source: editor.current.getSource(), stdin: "" })
+    execute(editor.current.getSource())
   }, [execute])
 
   return (
     <main className="relative h-screen overflow-hidden">
-      <ResizableWorkspace
-        canvas={<MemoryCanvas memory={session.memory} diff={session.diff} />}
-      >
+      <ResizableWorkspace canvas={<MemoryCanvas memory={session.memory} />}>
         <ConsoleWorkspace entries={session.entries}>
           <Panel className="flex h-full flex-col">
             <ExecutionControls session={session} onExecute={onExecute} />

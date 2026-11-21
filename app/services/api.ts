@@ -15,11 +15,11 @@ function fillHeap(trace: ExecutionTrace): ExecutionTrace {
   return trace
 }
 
-async function execute(source: string, stdin: string, signal?: AbortSignal): Promise<ExecutionTrace> {
+async function execute(source: string, signal?: AbortSignal): Promise<ExecutionTrace> {
   const response = await fetch(`${API_URL}/api/execute`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ source, stdin }),
+    body: JSON.stringify({ source }),
     signal,
   })
 

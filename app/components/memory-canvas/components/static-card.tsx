@@ -7,7 +7,7 @@ export type StaticNode = Node<{ variables: VariableT[] }, "static">
 
 function StaticCard({ data }: NodeProps<StaticNode>) {
   return (
-    <CanvasCard className="border-border/70 shadow-none">
+    <CanvasCard className="border-memory-static/40 shadow-none">
       <VariableList
         variables={data.variables.map((variable) => ({ variable }))}
         className="rounded-lg"

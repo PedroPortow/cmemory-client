@@ -1,13 +1,12 @@
 import { useEffect } from "react"
 import {
-  ChevronFirst,
-  ChevronLast,
   ChevronLeft,
   ChevronRight,
   LoaderCircle,
   Play,
 } from "lucide-react"
 import { Button } from "~/components/ui/button"
+import { Slider } from "~/components/ui/slider"
 import type { DebugSession } from "~/hooks/use-debug-session/use-debug-session"
 
 interface ExecutionControlsProps {
@@ -24,7 +23,8 @@ function ExecutionControls({ session, onExecute }: ExecutionControlsProps) {
     function onKeyDown(event: KeyboardEvent) {
       const target = event.target as HTMLElement
 
-      if (target.closest("input, textarea, [contenteditable], .monaco-editor")) return
+      if (target.closest("input, textarea, [contenteditable], .monaco-editor, [role=slider]"))
+        return
 
       // nos limites o seek nao muda nada mas ainda re-renderiza a tela
       if (event.key === "ArrowLeft" && index > 0) seek(index - 1)
@@ -37,7 +37,7 @@ function ExecutionControls({ session, onExecute }: ExecutionControlsProps) {
   }, [seek, index, last])
 
   return (
-    <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-2 py-2">
+    <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2">
       {state.loading ? (
         <>
           <Button size="sm" disabled>
@@ -50,57 +50,30 @@ function ExecutionControls({ session, onExecute }: ExecutionControlsProps) {
         </>
       ) : (
         <Button size="sm" onClick={onExecute}>
-          <Play />
+          <Play className="fill-current" />
           Executar
         </Button>
       )}
 
       {last > 0 && (
         <div className="flex min-w-56 flex-1 items-center gap-1">
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            title="Início"
-            disabled={index === 0}
-            onClick={() => seek(0)}
-          >
-            <ChevronFirst />
-          </Button>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            title="Passo anterior"
-            aria-label="Passo anterior"
-            disabled={index === 0}
-            onClick={() => seek(index - 1)}
-          >
+          <Button size="sm" variant="ghost" disabled={index === 0} onClick={() => seek(index - 1)}>
             <ChevronLeft />
+            Anterior
           </Button>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            title="Próximo passo"
-            aria-label="Próximo passo"
-            disabled={index === last}
-            onClick={() => seek(index + 1)}
-          >
+          <Button size="sm" variant="ghost" disabled={index === last} onClick={() => seek(index + 1)}>
+            Próximo
             <ChevronRight />
           </Button>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            title="Fim"
-            aria-label="Fim"
-            disabled={index === last}
-            onClick={() => seek(last)}
-          >
-            <ChevronLast />
-          </Button>
-          <span
-            aria-live="polite"
-            className="ml-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
-          >
-            {index + 1} / {last + 1}
+          <Slider
+            min={0}
+            max={last}
+            value={[index]}
+            onValueChange={([value]) => seek(value)}
+            className="mx-2 min-w-0 flex-1"
+          />
+          <span className="ml-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+            Passo {index + 1} de {last + 1}
           </span>
         </div>
       )}

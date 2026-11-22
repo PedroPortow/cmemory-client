@@ -31,14 +31,14 @@ function AddressLabel({ address }: { address: string }) {
   const hex = parseAddress(address)
 
   return (
-    <span title={address} className="px-1 text-[9px] text-muted-foreground/70 tabular-nums">
+    <span title={address} className="px-1 text-[11px] text-muted-foreground tabular-nums">
       {hex && `0x${hex}`}
     </span>
   )
 }
 
 const Index = ({ children, className }: { children: React.ReactNode; className?: string }) => (
-  <span className={cn("text-[10px] text-muted-foreground", className)}>{children}</span>
+  <span className={cn("text-[11px] text-muted-foreground", className)}>{children}</span>
 )
 
 function ScalarValues({ elements }: { elements: Var[] }) {
@@ -54,11 +54,7 @@ function ScalarValues({ elements }: { elements: Var[] }) {
           <Cell
             element={element}
             width={width}
-            className={cn(
-              "border",
-              index === end && "text-muted-foreground",
-              end >= 0 && index > end && "text-muted-foreground/40",
-            )}
+            className={cn("border", end >= 0 && index >= end && "text-muted-foreground")}
           />
           <Index>{index}</Index>
           {showAddress && <AddressLabel address={element.address} />}

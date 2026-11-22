@@ -76,6 +76,7 @@ const DEFAULT_OPTIONS = {
   detectIndentation: false,
   glyphMargin: true,
   minimap: { enabled: false },
+  stickyScroll: { enabled: false },
   scrollBeyondLastLine: false,
   padding: { top: 8, bottom: 8 },
 }

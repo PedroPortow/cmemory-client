@@ -20,7 +20,10 @@ function HeapBlockCard({ data }: NodeProps<HeapNode>) {
 
   return (
     <CanvasCard
-      className={cn("group", freed ? "border-dashed opacity-60" : "border-memory-heap/40")}
+      className={cn(
+        "group",
+        freed ? "border-dashed border-memory-freed text-muted-foreground" : "border-memory-heap/40",
+      )}
     >
       <div
         className={cn(
@@ -34,13 +37,13 @@ function HeapBlockCard({ data }: NodeProps<HeapNode>) {
           className="size-3.5 shrink-0 self-center text-muted-foreground/40 transition-colors group-hover:text-muted-foreground"
         />
         <span className="truncate font-mono text-[13px] font-semibold">{content?.type}</span>
-        <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{block.size} b</span>
+        <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{block.size} B</span>
         {freed && (
-          <span className="shrink-0 rounded bg-memory-freed/15 px-1 font-mono text-[10px] text-memory-freed">
+          <span className="shrink-0 rounded bg-muted px-1 font-mono text-[11px] text-muted-foreground">
             liberado
           </span>
         )}
-        <span className="ml-auto shrink-0 font-mono text-[10px] text-muted-foreground/60">
+        <span className="ml-auto shrink-0 font-mono text-[11px] text-muted-foreground">
           {block.address}
         </span>
       </div>

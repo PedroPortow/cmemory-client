@@ -38,6 +38,8 @@ const LANE_HEIGHT = 44 // titulo da lane ate o primeiro card
 const SECTION_GAP = 32 // entre a regiao estatica e a stack
 const DEFAULT_HEIGHT = 120 // antes do react flow medir o no
 
+const pluralize = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
 export function buildNodes(memory: MemorySnapshot | null): MemoryNode[] {
   const frames = memory?.frames ?? []
   const statics = memory?.statics ?? []
@@ -51,7 +53,11 @@ export function buildNodes(memory: MemorySnapshot | null): MemoryNode[] {
             type: "lane",
             position: { x: COLUMNS.stack.x, y: 0 },
             draggable: true,
-            data: { title: "Estática", tone: "static", hint: `${statics.length} variáveis` },
+            data: {
+              title: "Estática",
+              tone: "static",
+              hint: pluralize(statics.length, "variável", "variáveis"),
+            },
           } satisfies LaneNode,
           {
             id: "static",
@@ -70,7 +76,7 @@ export function buildNodes(memory: MemorySnapshot | null): MemoryNode[] {
       data: {
         title: "Stack",
         tone: "stack",
-        hint: frames.length ? `${frames.length} quadros` : "sem chamadas",
+        hint: frames.length ? pluralize(frames.length, "quadro", "quadros") : "sem chamadas",
       },
     },
     {
@@ -80,7 +86,7 @@ export function buildNodes(memory: MemorySnapshot | null): MemoryNode[] {
       data: {
         title: "Heap",
         tone: "heap",
-        hint: heap.length ? `${heap.length} blocos` : "sem alocações",
+        hint: heap.length ? pluralize(heap.length, "bloco", "blocos") : "sem alocações",
       },
     },
     ...frames
@@ -275,7 +281,9 @@ function buildEdge(pointer: Pointer, target: Target, dx: number): Edge {
   const isSameColumn = Math.abs(dx) < SAME_COLUMN
   const from = isSameColumn || dx > 0 ? "right" : "left"
   const to = !isSameColumn && dx > 0 ? "left" : "right"
-  const stroke = target.freed ? "var(--memory-freed)" : `var(--memory-${pointer.column})`
+
+  const region = pointer.node === "static" ? "static" : pointer.column
+  const stroke = target.freed ? "var(--destructive)" : `var(--memory-${region})`
 
   return {
     id: `${pointer.address}->${pointer.value}`,

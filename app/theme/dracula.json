@@ -44,15 +44,15 @@
     }
   ],
   "colors": {
-    "editor.background": "#282a36",
+    "editor.background": "#111315",
     "editor.foreground": "#f8f8f2",
     "editorLineNumber.foreground": "#9298b5",
     "editorLineNumber.activeForeground": "#f8f8f2",
     "editorCursor.foreground": "#bd93f9",
     "editor.selectionBackground": "#bd93f940",
     "editor.inactiveSelectionBackground": "#bd93f920",
-    "editor.lineHighlightBackground": "#343746",
-    "editorGutter.background": "#282a36",
+    "editor.lineHighlightBackground": "#1d2022",
+    "editorGutter.background": "#111315",
     "editorWidget.background": "#303241",
     "editorWidget.foreground": "#f8f8f2",
     "editorWidget.border": "#44475a",

@@ -23,7 +23,6 @@ function Variable({ variable, tag, showName = true }: VariableProps) {
   const isString = variable.kind === "array" && variable.type.includes("char")
   const showAddress = use(AddressContext)
 
-  // ponteiro com seta mostra o endereco do alvo; sem seta (lixo, fora da memoria vista) mostra o valor cru
   const linked = useStore(
     (state) =>
       !!address &&
@@ -34,8 +33,7 @@ function Variable({ variable, tag, showName = true }: VariableProps) {
       ),
   )
 
-  const showValue =
-    variable.kind === "scalar" || variable.kind === "other" || isString || (isPointer && !isNull)
+  const showValue = variable.kind === "scalar" || variable.kind === "other" || isString || (isPointer && !isNull)
 
   const value = linked && target ? `0x${target}` : variable.value
 
@@ -61,24 +59,15 @@ function Variable({ variable, tag, showName = true }: VariableProps) {
           </span>
         )}
 
-        <span
-          title={variable.type}
-          className="shrink-2 truncate text-[11px] text-muted-foreground"
-        >
-          {variable.type}
-        </span>
-
-        {showAddress && address && (
-          <span
-            title={variable.address}
-            className="shrink-0 text-[11px] text-muted-foreground/70 tabular-nums"
-          >
-            @0x{address}
+        {/* com enderecos o tipo desce pra segunda linha, senao o nome nao cabe */}
+        {!showAddress && (
+          <span title={variable.type} className="shrink-2 truncate text-[11px] text-muted-foreground">
+            {variable.type}
           </span>
         )}
 
         {tag && (
-          <span className="shrink-0 rounded bg-muted px-1 text-[9px] text-muted-foreground">
+          <span className="shrink-0 rounded bg-muted px-1 text-[11px] text-muted-foreground">
             {tag}
           </span>
         )}
@@ -101,6 +90,19 @@ function Variable({ variable, tag, showName = true }: VariableProps) {
           </span>
         )}
       </div>
+
+      {showAddress && (
+        <div className="flex min-w-0 items-baseline gap-2 font-mono text-[11px] text-muted-foreground">
+          <span title={variable.type} className="shrink-2 truncate text-[11px] text-muted-foreground">
+            {variable.type}
+          </span>
+          {address && (
+            <span title={variable.address} className="shrink-0 tabular-nums">
+              @0x{address}
+            </span>
+          )}
+        </div>
+      )}
 
       {variable.kind === "struct" ? (
         <StructFields fields={variable.fields ?? []} className="mt-1" />

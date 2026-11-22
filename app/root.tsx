@@ -2,6 +2,7 @@ import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration }
 
 import type { Route } from "./+types/root"
 import { Toaster } from "~/components/ui/sonner"
+import "@fontsource-variable/jetbrains-mono"
 import "./app.css"
 
 export function Layout({ children }: { children: React.ReactNode }) {

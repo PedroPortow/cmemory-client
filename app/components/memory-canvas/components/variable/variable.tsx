@@ -12,10 +12,9 @@ import { cn } from "~/lib/utils"
 interface VariableProps {
   variable: Var
   tag?: string
-  showName?: boolean
 }
 
-function Variable({ variable, tag, showName = true }: VariableProps) {
+function Variable({ variable, tag }: VariableProps) {
   const address = parseAddress(variable.address)
   const isPointer = variable.kind === "pointer"
   const target = isPointer ? parseAddress(variable.value) : null
@@ -53,11 +52,9 @@ function Variable({ variable, tag, showName = true }: VariableProps) {
       )}
 
       <div className="flex min-w-0 items-baseline gap-2 font-mono">
-        {showName && (
-          <span title={variable.name} className="truncate text-[13px] font-medium">
-            {variable.name}
-          </span>
-        )}
+        <span title={variable.name} className="truncate text-[13px] font-medium">
+          {variable.name}
+        </span>
 
         {/* com enderecos o tipo desce pra segunda linha, senao o nome nao cabe */}
         {!showAddress && (

@@ -39,7 +39,6 @@ export interface MemorySnapshot {
 export interface TraceStep {
   memory: MemorySnapshot | null
   output: string
-  isLast: boolean
 }
 
 export interface ExecutionTrace {

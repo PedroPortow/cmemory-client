@@ -67,7 +67,8 @@ function useDebugSession() {
   const step = state.trace?.steps[state.index]
   const memory = step?.memory ?? null
 
-  const line = step?.isLast ? null : (memory?.frames?.[0]?.line ?? null)
+  const isLast = !!state.trace && state.index === state.trace.steps.length - 1
+  const line = isLast ? null : (memory?.frames?.[0]?.line ?? null)
 
   const entries = useMemo(() => {
     const { trace, error } = state

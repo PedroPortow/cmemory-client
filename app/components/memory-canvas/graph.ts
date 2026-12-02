@@ -162,9 +162,9 @@ function layoutHeap(nodes: MemoryNode[], arrows: Arrow[]): Map<string, XYPositio
       }),
     )
 
-  // dagre empilha os filhos na ordem inversa das setas; invertendo, esq fica em cima de dir
   arrows
     .filter(({ pointer, target }) => pointer.column === "heap" && target.column === "heap")
+    // dagre empilha os filhos na ordem inversa
     .reverse()
     .forEach(({ pointer, target }) => graph.setEdge(pointer.node, target.node))
 
@@ -255,7 +255,6 @@ export function findArrows(memory: MemorySnapshot | null): Arrow[] {
     .filter((block) => !isFreed(block))
     .forEach((block) => {
       addTarget(parseAddress(block.address), block.id, "heap") // proprio bloco pode ser um target (por enqunanto pelo menos)
-      // TODO: revisar isso
 
       if (block.content)
         findPointersAndTargets({ variable: block.content, node: block.id, column: "heap" })

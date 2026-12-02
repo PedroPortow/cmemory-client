@@ -191,7 +191,7 @@ function MemoryCanvas({ memory }: { memory: MemorySnapshot | null }) {
               aria-pressed={showAddress}
               onClick={() => setShowAddress((show) => !show)}
             >
-              <Hash aria-hidden="true" />
+              Endereços
             </Button>
             <Button variant="outline" size="sm" onClick={centerView}>
               <Maximize aria-hidden="true" />

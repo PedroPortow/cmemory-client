@@ -2,7 +2,7 @@ import type { ExecutionTrace, HeapBlock } from "~/lib/protocol"
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080"
 
-// qnd heap n muda ela fica vazia TODO:
+// qnd heap n muda ela fica vazia
 function fillHeap(trace: ExecutionTrace): ExecutionTrace {
   let heap: HeapBlock[] | null = null
 

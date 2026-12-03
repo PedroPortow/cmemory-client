@@ -11,6 +11,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>CMemory</title>
+        <link
+          rel="icon"
+          type="image/png"
+          sizes="16x16"
+          href="https://img.icons8.com/stickers/16/c-key.png"
+        />
         <Meta />
         <Links />
       </head>
